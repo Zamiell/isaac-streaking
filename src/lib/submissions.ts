@@ -1,12 +1,15 @@
 import type { Database } from "@/db";
 import { importedStreak, run, streak, submission, user } from "@/db/schema";
 import { and, asc, count, desc, eq, inArray, ne } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { CategorySlug } from "./categories";
 import { isUniqueViolation } from "./errors";
 import type { RunInput } from "./runs";
 
 const PENDING_ERROR =
   "You already have a submission waiting for review in this category.";
+const ALREADY_REVIEWED_ERROR =
+  "This submission was already reviewed or withdrawn.";
 
 function getInserted<T>(row: T | undefined): T {
   if (row === undefined) {
@@ -147,6 +150,97 @@ export async function withdrawSubmission(
     );
 }
 
+type ClaimResult =
+  | {
+      readonly category: CategorySlug;
+      readonly endsStreak: boolean;
+      readonly numRuns: number;
+      readonly username: string | null;
+      readonly error?: undefined;
+    }
+  | { readonly error: string };
+
+/**
+ * Shows the other moderators that someone is reviewing a submission. Claims from another moderator
+ * are only replaced if `isTakeover` is true, since the page might be out of date.
+ */
+export async function claimSubmission(
+  db: Database,
+  moderatorId: string,
+  submissionId: number,
+  isTakeover: boolean,
+): Promise<ClaimResult> {
+  return await db.transaction(async (tx) => {
+    const [found] = await tx
+      .select({
+        category: streak.category,
+        claimerId: submission.claimerId,
+        endsStreak: submission.endsStreak,
+        userId: streak.userId,
+        username: user.username,
+      })
+      .from(submission)
+      .innerJoin(streak, eq(streak.id, submission.streakId))
+      .innerJoin(user, eq(user.id, streak.userId))
+      .where(
+        and(eq(submission.id, submissionId), eq(submission.status, "pending")),
+      )
+      .for("update", { of: submission });
+
+    if (found === undefined) {
+      return { error: ALREADY_REVIEWED_ERROR };
+    }
+
+    if (found.userId === moderatorId) {
+      return { error: "You cannot review your own submission." };
+    }
+
+    if (found.claimerId === moderatorId) {
+      return { error: "You already claimed this submission." };
+    }
+
+    if (!isTakeover && found.claimerId !== null) {
+      return { error: "Another moderator just claimed this submission." };
+    }
+
+    await tx
+      .update(submission)
+      .set({
+        claimedAt: new Date(),
+        claimerId: moderatorId,
+      })
+      .where(eq(submission.id, submissionId));
+
+    return {
+      category: found.category,
+      endsStreak: found.endsStreak,
+      numRuns: await tx.$count(run, eq(run.submissionId, submissionId)),
+      username: found.username,
+    };
+  });
+}
+
+/** Undoes `claimSubmission`. This does nothing if another moderator has taken over. */
+export async function releaseSubmission(
+  db: Database,
+  moderatorId: string,
+  submissionId: number,
+): Promise<void> {
+  await db
+    .update(submission)
+    .set({
+      claimedAt: null,
+      claimerId: null,
+    })
+    .where(
+      and(
+        eq(submission.id, submissionId),
+        eq(submission.claimerId, moderatorId),
+        eq(submission.status, "pending"),
+      ),
+    );
+}
+
 /** Returns an error message if it did not work. */
 export async function reviewSubmission(
   db: Database,
@@ -170,7 +264,7 @@ export async function reviewSubmission(
       .for("update");
 
     if (found === undefined) {
-      return "This submission was already reviewed or withdrawn.";
+      return ALREADY_REVIEWED_ERROR;
     }
 
     if (found.userId === reviewerId) {
@@ -204,9 +298,13 @@ export async function reviewSubmission(
 
 /** Oldest first. */
 export async function getPendingSubmissions(db: Database) {
+  const claimer = alias(user, "claimer");
   const submissions = await db
     .select({
       category: streak.category,
+      claimedAt: submission.claimedAt,
+      claimerId: submission.claimerId,
+      claimerUsername: claimer.username,
       createdAt: submission.createdAt,
       endsStreak: submission.endsStreak,
       id: submission.id,
@@ -217,6 +315,7 @@ export async function getPendingSubmissions(db: Database) {
     .from(submission)
     .innerJoin(streak, eq(streak.id, submission.streakId))
     .innerJoin(user, eq(user.id, streak.userId))
+    .leftJoin(claimer, eq(claimer.id, submission.claimerId))
     .leftJoin(importedStreak, eq(importedStreak.id, streak.importedStreakId))
     .where(and(eq(submission.status, "pending"), eq(user.isBanned, false)))
     .orderBy(asc(submission.id))

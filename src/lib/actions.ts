@@ -8,10 +8,12 @@ import { after } from "next/server";
 import { z } from "zod";
 import { getAuth, getUser, requireModerator, requireUser } from "./auth";
 import { CATEGORIES } from "./categories";
-import { notifySubmission } from "./discord";
+import { notifyClaim, notifySubmission } from "./discord";
 import { linkPlayer, unlinkPlayer } from "./importedStreaks";
 import { parseRuns } from "./runs";
 import {
+  claimSubmission,
+  releaseSubmission,
   reviewSubmission,
   submitRuns,
   withdrawSubmission,
@@ -42,7 +44,12 @@ const unlinkSchema = z.object({ profileUrl: z.string() });
 
 const submissionIdSchema = z.coerce.number().int().positive();
 
-const withdrawSchema = z.object({ submissionId: submissionIdSchema });
+const submissionSchema = z.object({ submissionId: submissionIdSchema });
+
+const claimSchema = z.object({
+  isTakeover: z.enum(["true", "false"]),
+  submissionId: submissionIdSchema,
+});
 
 const reviewSchema = z.object({
   decision: z.enum(["approve", "reject"]),
@@ -144,9 +151,51 @@ export async function submit(
 
 export async function withdraw(formData: FormData): Promise<void> {
   const { db, user } = await requireUser();
-  const { submissionId } = withdrawSchema.parse(Object.fromEntries(formData));
+  const { submissionId } = submissionSchema.parse(Object.fromEntries(formData));
   await withdrawSubmission(db, user.id, submissionId);
   revalidatePath("/profile");
+}
+
+export async function claim(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { db, user, username } = await requireModerator();
+  const { isTakeover, submissionId } = claimSchema.parse(
+    Object.fromEntries(formData),
+  );
+
+  const result = await claimSubmission(
+    db,
+    user.id,
+    submissionId,
+    isTakeover === "true",
+  );
+
+  // If it did not work, then the page is out of date.
+  revalidatePath("/review");
+
+  if (result.error !== undefined) {
+    return { error: result.error };
+  }
+
+  after(async () => {
+    await notifyClaim(username, {
+      category: result.category,
+      endsStreak: result.endsStreak,
+      numRuns: result.numRuns,
+      username: result.username ?? "Unknown",
+    });
+  });
+
+  return {};
+}
+
+export async function release(formData: FormData): Promise<void> {
+  const { db, user } = await requireModerator();
+  const { submissionId } = submissionSchema.parse(Object.fromEntries(formData));
+  await releaseSubmission(db, user.id, submissionId);
+  revalidatePath("/review");
 }
 
 export async function review(

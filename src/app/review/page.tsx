@@ -1,10 +1,11 @@
+import { ClaimForm } from "@/components/ClaimForm";
 import { LinkPlayerForm } from "@/components/LinkPlayerForm";
 import { PageHeading } from "@/components/PageHeading";
 import { ReviewForm } from "@/components/ReviewForm";
-import { unlink } from "@/lib/actions";
+import { release, unlink } from "@/lib/actions";
 import { requireModerator } from "@/lib/auth";
 import { getCategory } from "@/lib/categories";
-import { formatDate, formatSubmission } from "@/lib/format";
+import { formatDate, formatSubmission, formatTimeAgo } from "@/lib/format";
 import { getLinkedPlayers, getUnlinkedPlayers } from "@/lib/importedStreaks";
 import { formatSeed } from "@/lib/runs";
 import { getPendingSubmissions } from "@/lib/submissions";
@@ -42,6 +43,40 @@ export default async function ReviewPage() {
               )}
               , submitted on {formatDate(submission.createdAt)}
             </p>
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm">
+              {submission.claimerId !== null
+                && submission.claimedAt !== null && (
+                  <p className="font-medium">
+                    {submission.claimerId === user.id
+                      ? "You"
+                      : submission.claimerUsername}{" "}
+                    started reviewing this {formatTimeAgo(submission.claimedAt)}
+                    .
+                  </p>
+                )}
+              {submission.claimerId === user.id && (
+                <form action={release}>
+                  <input
+                    name="submissionId"
+                    type="hidden"
+                    value={submission.id}
+                  />
+                  <button
+                    className="cursor-pointer font-medium text-indigo-600 hover:text-indigo-800"
+                    type="submit"
+                  >
+                    Release
+                  </button>
+                </form>
+              )}
+              {submission.claimerId !== user.id
+                && submission.userId !== user.id && (
+                  <ClaimForm
+                    isTakeover={submission.claimerId !== null}
+                    submissionId={submission.id}
+                  />
+                )}
+            </div>
             <ol className="mt-4 max-h-96 list-decimal space-y-1 overflow-y-auto pl-10 text-sm">
               {submission.runs.map((run) => (
                 <li key={run.id}>

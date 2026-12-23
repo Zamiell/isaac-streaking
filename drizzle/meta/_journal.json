@@ -43,6 +43,13 @@
       "when": 1798028303340,
       "tag": "0005_fix_imported_links",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798029463815,
+      "tag": "0006_claim_submissions",
+      "breakpoints": true
     }
   ]
 }

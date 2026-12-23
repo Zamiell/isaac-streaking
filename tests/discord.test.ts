@@ -1,4 +1,4 @@
-import { notifySubmission } from "@/lib/discord";
+import { notifyClaim, notifySubmission } from "@/lib/discord";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const WEBHOOK_URL = "https://discord.com/api/webhooks/1/token";
@@ -35,6 +35,14 @@ it("describes the submission without pinging anyone", async () => {
   expect(options?.body).toContain("Eden: 3 wins, streak over.");
   expect(options?.body).toContain(String.raw`Old\\_Player`);
   expect(console.error).not.toHaveBeenCalled();
+});
+
+it("describes a claim", async () => {
+  fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+  await notifyClaim("Bob", SUBMISSION);
+  const [, options] = fetchMock.mock.calls[0] ?? [];
+  expect(options?.body).toContain("**Bob** is now [reviewing]");
+  expect(options?.body).toContain("Eden: 3 wins, streak over.");
 });
 
 it("does nothing without a webhook", async () => {

@@ -125,7 +125,7 @@ export async function requireUser() {
 }
 
 export async function requireModerator() {
-  const { db, user } = await requireUser();
+  const { db, user, username } = await requireUser();
 
   if (!canModerate(user)) {
     redirect("/");
@@ -134,5 +134,6 @@ export async function requireModerator() {
   return {
     db,
     user,
+    username,
   };
 }

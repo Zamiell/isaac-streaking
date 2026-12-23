@@ -160,6 +160,10 @@ export const submission = pgTable(
     endsStreak: boolean().notNull(),
 
     createdAt,
+
+    /** The moderator who said that they are reviewing this. It does not stop other moderators. */
+    claimerId: text().references(() => user.id, { onDelete: "set null" }),
+    claimedAt: timestamp({ withTimezone: true }),
     reviewerId: text().references(() => user.id, { onDelete: "set null" }),
     reviewedAt: timestamp({ withTimezone: true }),
     reviewNote: text(),

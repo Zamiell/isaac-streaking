@@ -3,32 +3,51 @@ import { getCategory } from "./categories";
 import { formatSubmission } from "./format";
 import { SITE_URL } from "./links";
 
-interface SubmissionNotification {
+interface SubmissionInfo {
   readonly category: CategorySlug;
   readonly endsStreak: boolean;
   readonly numRuns: number;
   readonly username: string;
 }
 
+/** The angle brackets prevent Discord from showing a preview of the website. */
+const REVIEW_URL = `<${SITE_URL}/review>`;
+
+/** Tells the Discord server that a submission is waiting for review. */
+export async function notifySubmission(info: SubmissionInfo): Promise<void> {
+  await sendMessage(
+    `${formatName(info.username)} made a submission for ${formatInfo(info)}. It is waiting for [review](${REVIEW_URL}).`,
+  );
+}
+
+/** Tells the Discord server that a moderator has started to review a submission. */
+export async function notifyClaim(
+  moderatorUsername: string,
+  info: SubmissionInfo,
+): Promise<void> {
+  await sendMessage(
+    `${formatName(moderatorUsername)} is now [reviewing](${REVIEW_URL}) the submission from ${formatName(info.username)} for ${formatInfo(info)}.`,
+  );
+}
+
+function formatName(username: string): string {
+  // Underscores are the only Markdown characters that usernames can have.
+  return `**${username.replaceAll("_", String.raw`\_`)}**`;
+}
+
+function formatInfo({ category, endsStreak, numRuns }: SubmissionInfo): string {
+  return `${getCategory(category).character}: ${formatSubmission(numRuns, endsStreak)}`;
+}
+
 /**
- * Tells the Discord server that a submission is waiting for review. This never throws, since the
- * submission is already saved. It does nothing if the webhook is not configured.
+ * This never throws, since the change to the submission is already saved. It does nothing if the
+ * webhook is not configured.
  */
-export async function notifySubmission({
-  category,
-  endsStreak,
-  numRuns,
-  username,
-}: SubmissionNotification): Promise<void> {
+async function sendMessage(content: string) {
   const webhookURL = process.env["DISCORD_REVIEW_WEBHOOK_URL"] ?? "";
   if (webhookURL === "") {
     return;
   }
-
-  // Underscores are the only Markdown characters that usernames can have.
-  const name = username.replaceAll("_", String.raw`\_`);
-  const { character } = getCategory(category);
-  const summary = formatSubmission(numRuns, endsStreak);
 
   try {
     const response = await fetch(webhookURL, {
@@ -36,8 +55,7 @@ export async function notifySubmission({
         allowed_mentions: {
           parse: [],
         },
-        // The angle brackets prevent Discord from showing a preview of the website.
-        content: `**${name}** made a submission for ${character}: ${summary}. It is waiting for [review](<${SITE_URL}/review>).`,
+        content,
       }),
       headers: {
         "Content-Type": "application/json",

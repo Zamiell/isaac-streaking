@@ -8,8 +8,10 @@ import {
 } from "@/lib/importedStreaks";
 import { getLeaderboard } from "@/lib/leaderboard";
 import {
+  claimSubmission,
   getPendingSubmissions,
   getUserSubmissions,
+  releaseSubmission,
   reviewSubmission,
   submitRuns,
   withdrawSubmission,
@@ -247,6 +249,42 @@ describe("streaks", () => {
     await reviewAll();
     await withdrawSubmission(db, "alice", second?.id ?? 0);
     expect(await getRows()).toEqual([[1, "alice", 2, true]]);
+  });
+
+  it("lets one moderator at a time claim a submission", async () => {
+    await submit("alice", 2);
+    const [pending] = await getPendingSubmissions(db);
+    const id = pending?.id ?? 0;
+
+    async function getClaimer() {
+      const [row] = await getPendingSubmissions(db);
+      return row?.claimerUsername;
+    }
+
+    const own = await claimSubmission(db, "alice", id, false);
+    expect(own.error).toContain("own");
+    expect(await claimSubmission(db, MODERATOR, id, false)).toEqual({
+      category: CATEGORY,
+      endsStreak: false,
+      numRuns: 2,
+      username: "alice",
+    });
+    expect(await getClaimer()).toBe(MODERATOR);
+
+    const late = await claimSubmission(db, "bob", id, false);
+    expect(late.error).toContain("Another moderator");
+    const takeover = await claimSubmission(db, "bob", id, true);
+    expect(takeover.error).toBeUndefined();
+    await releaseSubmission(db, MODERATOR, id);
+    expect(await getClaimer()).toBe("bob");
+    await releaseSubmission(db, "bob", id);
+    expect(await getClaimer()).toBeNull();
+
+    // A claim does not stop other moderators.
+    await claimSubmission(db, "bob", id, false);
+    await reviewAll();
+    const reviewed = await claimSubmission(db, "bob", id, true);
+    expect(reviewed.error).toContain("already reviewed");
   });
 
   it("restricts reviews", async () => {
