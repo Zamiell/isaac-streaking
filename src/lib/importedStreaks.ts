@@ -3,7 +3,7 @@ import { importedStreak, streak, user } from "@/db/schema";
 import { and, asc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 
 /** A player that has dropped their streak or lost it has to start a new one. */
-const CONTINUABLE_STATUSES: ReadonlySet<string> = new Set([
+export const CONTINUABLE_STATUSES: ReadonlySet<string> = new Set([
   "alive",
   "on_pause",
 ]);

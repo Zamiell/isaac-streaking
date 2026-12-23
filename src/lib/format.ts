@@ -1,3 +1,11 @@
+export const STATUS_TEXT = {
+  alive: "Alive",
+  dead: "Dead",
+  dropped: "Dropped",
+  on_pause: "On pause",
+  unknown: "Unknown",
+} as const;
+
 /** Formats a date like "2026-01-31". */
 export function formatDate(date: Date): string {
   return date.toISOString().slice(0, 10);

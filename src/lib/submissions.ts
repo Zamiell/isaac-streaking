@@ -27,7 +27,7 @@ const ALREADY_REVIEWED_ERROR =
  * a query that has the streak and imported streak tables.
  */
 const approvedLength = sql<number | null>`greatest(
-  (select max(approved.length) from ${submission} approved where approved."streakId" = ${streak.id} and approved.status = 'approved'),
+  (select approved.length from ${submission} approved where approved."streakId" = ${streak.id} and approved.status = 'approved' order by approved.id desc limit 1),
   ${importedStreak.length}
 )`;
 
@@ -378,7 +378,7 @@ export async function getApprovedStreaks(db: Database) {
       category: streak.category,
       id: streak.id,
       isAlive: streak.isAlive,
-      length: sql<number>`greatest(max(${submission.length}), ${importedStreak.length})`,
+      length: sql<number>`greatest((array_agg(${submission.length} order by ${submission.id} desc))[1], ${importedStreak.length})`,
       userId: streak.userId,
       username: user.username,
     })

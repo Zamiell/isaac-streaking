@@ -2,9 +2,10 @@ import { CategoryTabs } from "@/components/CategoryTabs";
 import { ExternalLink } from "@/components/ExternalLink";
 import { getDB } from "@/db";
 import { signIn } from "@/lib/actions";
-import { getAuth, getUserIfAvailable } from "@/lib/auth";
+import { canModerate, getAuth, getUserIfAvailable } from "@/lib/auth";
 import type { CategorySlug } from "@/lib/categories";
 import { findCategory } from "@/lib/categories";
+import { STATUS_TEXT } from "@/lib/format";
 import { getLeaderboard } from "@/lib/leaderboard";
 import { SPREADSHEET_URL } from "@/lib/links";
 import type { Metadata } from "next";
@@ -12,27 +13,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-const STATUSES = {
-  alive: {
-    icon: "/status/alive.png",
-    text: "Alive",
-  },
-  dead: {
-    icon: "/status/dead.png",
-    text: "Dead",
-  },
-  dropped: {
-    icon: "/status/dropped.png",
-    text: "Dropped",
-  },
-  on_pause: {
-    icon: "/status/on-pause.png",
-    text: "On pause",
-  },
-  unknown: {
-    icon: "/status/unknown.png",
-    text: "Unknown",
-  },
+const STATUS_ICONS = {
+  alive: "/status/alive.png",
+  dead: "/status/dead.png",
+  dropped: "/status/dropped.png",
+  on_pause: "/status/on-pause.png",
+  unknown: "/status/unknown.png",
 } as const;
 
 const CELL_CLASS = "px-1 py-2 sm:px-3";
@@ -71,6 +57,7 @@ export default async function LeaderboardPage({ params }: Props) {
 
   const user = await getUserIfAvailable();
   const entries = await getEntries(category.slug);
+  const isModerator = user !== undefined && canModerate(user);
 
   return (
     <main className="mx-auto max-w-6xl">
@@ -108,7 +95,7 @@ export default async function LeaderboardPage({ params }: Props) {
           <table className="w-full text-left text-sm sm:text-xl">
             <thead className="text-faded">
               <tr>
-                {["Rank", "Name", "Streak", "Status", "VOD"].map((name) => (
+                {["Rank", "Name", "Streak", "Status", "Clip"].map((name) => (
                   <th
                     className={`${CELL_CLASS} border-b-4 border-ink font-normal`}
                     key={name}
@@ -145,11 +132,11 @@ export default async function LeaderboardPage({ params }: Props) {
                         alt=""
                         className="h-8.5 w-10 object-contain [image-rendering:pixelated]"
                         height={34}
-                        src={STATUSES[entry.status].icon}
+                        src={STATUS_ICONS[entry.status]}
                         unoptimized
                         width={40}
                       />
-                      {STATUSES[entry.status].text}
+                      {STATUS_TEXT[entry.status]}
                     </span>
                   </td>
                   <td className={CELL_CLASS}>
@@ -157,6 +144,15 @@ export default async function LeaderboardPage({ params }: Props) {
                       <a href={entry.videoUrl} rel="nofollow noreferrer">
                         Watch
                       </a>
+                    )}
+                    {isModerator && entry.player !== user.id && (
+                      <Link
+                        aria-label={`Edit the streak of ${entry.name}`}
+                        className="block text-sm sm:text-base"
+                        href={`/review/edit/${entry.id}`}
+                      >
+                        Edit
+                      </Link>
                     )}
                   </td>
                 </tr>

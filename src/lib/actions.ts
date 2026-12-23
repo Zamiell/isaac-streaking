@@ -9,6 +9,7 @@ import { z } from "zod";
 import { getAuth, getUser, requireModerator, requireUser } from "./auth";
 import { CATEGORIES } from "./categories";
 import { notifyClaim, notifySubmission } from "./discord";
+import { editStreak, getEditableStreak } from "./editStreak";
 import { linkPlayer, unlinkPlayer } from "./importedStreaks";
 import { parseSubmission } from "./submissionInput";
 import {
@@ -60,6 +61,13 @@ const noteSchema = z.string().trim().max(500);
 const revokeSchema = z.object({
   note: noteSchema,
   streakId: z.coerce.number().int().positive(),
+});
+
+const editSchema = z.object({
+  clipUrl: z.string().max(500),
+  id: z.string(),
+  length: z.string(),
+  status: z.enum(["alive", "dead", "dropped", "on_pause", "unknown"]),
 });
 
 const reviewSchema = z.object({
@@ -244,6 +252,25 @@ export async function revoke(
 
   revalidatePath("/review");
   return {};
+}
+
+export async function edit(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { db, user } = await requireModerator();
+  const values = editSchema.parse(Object.fromEntries(formData));
+
+  const error = await editStreak(db, user.id, values.id, values);
+  if (error !== undefined) {
+    return {
+      error,
+      values,
+    };
+  }
+
+  const edited = await getEditableStreak(db, values.id);
+  redirect(edited === undefined ? "/" : `/leaderboards/${edited.category}`);
 }
 
 export async function link(

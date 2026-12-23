@@ -7,13 +7,16 @@ import type { CategorySlug } from "./categories";
 
 const LEADERBOARD_SIZE = 100;
 
-type StreakStatus = (typeof importedStreakStatus.enumValues)[number];
+export type StreakStatus = (typeof importedStreakStatus.enumValues)[number];
 
 interface LeaderboardEntry {
   readonly id: string;
   readonly isImported: boolean;
   readonly length: number;
   readonly name: string;
+
+  /** The ID of the user, or the channel if the player does not have an account. */
+  readonly player: string;
 
   readonly profileUrl: string | null;
   readonly rank: number;
@@ -34,7 +37,7 @@ export async function getLeaderboard(
       id: sql<string>`'streak-' || ${streak.id}`.as("id"),
       isImported: sql<boolean>`false`.as("is_imported"),
       length:
-        sql<number>`greatest(max(${submission.length}), ${importedStreak.length})`.as(
+        sql<number>`greatest((array_agg(${submission.length} order by ${submission.id} desc))[1], ${importedStreak.length})`.as(
           "length",
         ),
       name: sql<string>`coalesce(${user.username}, 'Unknown')`.as("name"),
@@ -48,10 +51,9 @@ export async function getLeaderboard(
         sql<StreakStatus>`case when ${streak.isAlive} then 'alive' else 'dead' end`.as(
           "status",
         ),
-      // The most recent clip.
       videoUrl: sql<
         string | null
-      >`(array_agg(${submission.clipUrl} order by ${submission.id} desc) filter (where ${submission.clipUrl} is not null))[1]`.as(
+      >`(array_agg(${submission.clipUrl} order by ${submission.id} desc))[1]`.as(
         "video_url",
       ),
     })
@@ -117,6 +119,7 @@ export async function getLeaderboard(
         sql<number>`row_number() over (partition by ${allStreaks.player} order by ${allStreaks.length} desc, ${allStreaks.status}, ${allStreaks.isImported}, ${allStreaks.id})`.as(
           "place",
         ),
+      player: allStreaks.player,
       profileUrl: allStreaks.profileUrl,
       status: allStreaks.status,
       videoUrl: allStreaks.videoUrl,
@@ -130,6 +133,7 @@ export async function getLeaderboard(
       isImported: rankedStreaks.isImported,
       length: rankedStreaks.length,
       name: rankedStreaks.name,
+      player: rankedStreaks.player,
       profileUrl: rankedStreaks.profileUrl,
       rank: sql<number>`rank() over (order by ${rankedStreaks.length} desc)`.mapWith(
         Number,

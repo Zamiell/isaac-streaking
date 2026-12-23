@@ -50,34 +50,59 @@ export function parseSubmission(raw: RawSubmission): ParseResult {
     };
   }
 
-  const lengthText = raw.length.trim();
-  const length = /^\d+$/v.test(lengthText) ? Number(lengthText) : 0;
-  if (length < 1 || length > MAX_LENGTH) {
-    return {
-      error: `The streak must be a whole number from 1 to ${MAX_LENGTH}.`,
-    };
+  const { error: lengthError, length } = parseLength(raw.length);
+  if (lengthError !== undefined) {
+    return { error: lengthError };
+  }
+
+  const { error: clipError, clipUrl } = parseClipUrl(raw.clipUrl);
+  if (clipError !== undefined) {
+    return { error: clipError };
   }
 
   const endsStreak = raw.status === "over";
-  const clipUrl = parseUrl(raw.clipUrl);
-  if (raw.clipUrl.trim() === "") {
-    if (endsStreak) {
-      return { error: "You must add a clip of how the streak ended." };
-    }
-  } else if (clipUrl === undefined || !isVideoSite(clipUrl)) {
-    return { error: "The clip must be a link to Twitch or YouTube." };
+  if (endsStreak && clipUrl === null) {
+    return { error: "You must add a clip of how the streak ended." };
   }
 
   const comment = raw.comment.trim();
   return {
     input: {
       channelUrl,
-      clipUrl: clipUrl?.href ?? null,
+      clipUrl,
       comment: comment === "" ? null : comment,
       endsStreak,
       length,
     },
   };
+}
+
+type LengthResult =
+  | { readonly length: number; readonly error?: undefined }
+  | { readonly error: string; readonly length?: undefined };
+
+export function parseLength(text: string): LengthResult {
+  const trimmed = text.trim();
+  const length = /^\d+$/v.test(trimmed) ? Number(trimmed) : 0;
+  return length < 1 || length > MAX_LENGTH
+    ? { error: `The streak must be a whole number from 1 to ${MAX_LENGTH}.` }
+    : { length };
+}
+
+type ClipResult =
+  | { readonly clipUrl: string | null; readonly error?: undefined }
+  | { readonly error: string; readonly clipUrl?: undefined };
+
+/** The clip is null if there is no text. */
+export function parseClipUrl(text: string): ClipResult {
+  if (text.trim() === "") {
+    return { clipUrl: null };
+  }
+
+  const url = parseUrl(text);
+  return url === undefined || !isVideoSite(url)
+    ? { error: "The clip must be a link to Twitch or YouTube." }
+    : { clipUrl: url.href };
 }
 
 /** Players often leave out the "https://" part. */

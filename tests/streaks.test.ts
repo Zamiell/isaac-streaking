@@ -1,6 +1,7 @@
 import type { Database } from "@/db";
 import * as schema from "@/db/schema";
 import type { CategorySlug } from "@/lib/categories";
+import { editStreak } from "@/lib/editStreak";
 import {
   getUnlinkedPlayers,
   linkPlayer,
@@ -489,6 +490,137 @@ describe("linkPlayer", () => {
     await link();
     await unlinkPlayer(db, "alice", profileUrl);
     expect(await getUnlinkedPlayers(db)).toEqual([]);
+  });
+});
+
+async function getTopEntry() {
+  const [entry] = await getLeaderboard(db, CATEGORY);
+  return entry;
+}
+
+async function addOldPlayer(userId: string | null = null) {
+  const [row] = await db
+    .insert(schema.importedStreak)
+    .values({
+      category: CATEGORY,
+      length: 40,
+      playerName: "Old_Player",
+      profileUrl: "https://www.twitch.tv/old_player",
+      status: "alive",
+      userId,
+      videoUrl: "https://drive.google.com/old",
+    })
+    .returning({ id: schema.importedStreak.id });
+  return `imported-${row?.id}`;
+}
+
+describe("editStreak", () => {
+  const edit = {
+    clipUrl: "",
+    length: "9",
+    status: "alive",
+  } as const;
+
+  it("edits a submitted streak and keeps a record", async () => {
+    await submit("alice", 5);
+    await reviewAll();
+    const entry = await getTopEntry();
+    const id = entry?.id ?? "";
+
+    expect(
+      await editStreak(db, MODERATOR, id, {
+        clipUrl: CLIP_URL,
+        length: "4",
+        status: "dead",
+      }),
+    ).toBeUndefined();
+    expect(await getTopEntry()).toMatchObject({
+      length: 4,
+      profileUrl: CHANNEL_URL,
+      status: "dead",
+      videoUrl: CLIP_URL,
+    });
+    const submissions = await getUserSubmissions(db, "alice");
+    expect(submissions.map(({ length }) => length)).toEqual([4, 5]);
+
+    // The player can now start a new streak, which means that the old one has to stay over.
+    await submit("alice", 1);
+    expect(await editStreak(db, MODERATOR, id, edit)).toContain("newer streak");
+    expect(await getRows()).toEqual([[1, "alice", 4, false]]);
+  });
+
+  it("edits an imported streak", async () => {
+    const id = await addOldPlayer();
+    const clipUrl = "https://drive.google.com/old";
+    const changes = {
+      clipUrl,
+      length: "45",
+      status: "dropped",
+    } as const;
+    expect(await editStreak(db, MODERATOR, id, changes)).toBeUndefined();
+    expect(await getTopEntry()).toMatchObject({
+      length: 45,
+      status: "dropped",
+      videoUrl: clipUrl,
+    });
+    expect(
+      await editStreak(db, MODERATOR, id, {
+        ...changes,
+        clipUrl: "https://drive.google.com/new",
+      }),
+    ).toContain("Twitch or YouTube");
+  });
+
+  it("ends the continuation of an imported streak", async () => {
+    const id = await addOldPlayer();
+    await linkPlayer(
+      db,
+      MODERATOR,
+      "https://www.twitch.tv/old_player",
+      "alice",
+    );
+    expect(
+      await editStreak(db, MODERATOR, id, {
+        clipUrl: "",
+        length: "41",
+        status: "dead",
+      }),
+    ).toBeUndefined();
+
+    // This would be too low if it still continued the old streak.
+    expect(await submit("alice", 1)).toBeUndefined();
+    await reviewAll();
+    expect(await getRows()).toEqual([[1, "alice", 41, false]]);
+  });
+
+  it("rejects bad edits", async () => {
+    await submit("alice", 5);
+    await reviewAll();
+    const entry = await getTopEntry();
+    const id = entry?.id ?? "";
+    expect(await editStreak(db, "alice", id, edit)).toContain("Another");
+    expect(
+      await editStreak(db, MODERATOR, id, {
+        ...edit,
+        length: "x",
+      }),
+    ).toContain("number");
+    expect(
+      await editStreak(db, MODERATOR, id, {
+        ...edit,
+        status: "dropped",
+      }),
+    ).toContain("status");
+    expect(await editStreak(db, MODERATOR, "streak-0", edit)).toContain(
+      "not exist",
+    );
+    expect(await editStreak(db, MODERATOR, "x", edit)).toContain("not exist");
+
+    await submit("alice", 6);
+    expect(await editStreak(db, MODERATOR, id, edit)).toContain("Review that");
+
+    const imported = await addOldPlayer("alice");
+    expect(await editStreak(db, "alice", imported, edit)).toContain("Another");
   });
 });
 

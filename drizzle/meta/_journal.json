@@ -78,6 +78,13 @@
       "when": 1798034103671,
       "tag": "0010_submit_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798034625995,
+      "tag": "0011_edit_streaks",
+      "breakpoints": true
     }
   ]
 }

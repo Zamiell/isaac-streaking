@@ -239,6 +239,10 @@ export const importedStreak = pgTable(
 
     /** Usually a clip of how the streak ended. */
     videoUrl: text(),
+
+    /** The moderator who last edited this, if any. */
+    editorId: text().references(() => user.id, { onDelete: "set null" }),
+    editedAt: timestamp({ withTimezone: true }),
   },
   (table) => [index().on(table.category), index().on(table.userId)],
 ).enableRLS();
