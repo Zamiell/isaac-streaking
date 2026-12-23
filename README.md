@@ -19,11 +19,10 @@ git clone git@github.com:Zamiell/isaac-streaking.git
 cd isaac-streaking
 ```
 
-Install dependencies:
+Install dependencies (which requires [Node.js](https://nodejs.org/) and [Bun](https://bun.sh/)):
 
 ```bash
-corepack enable
-yarn install
+bun install
 ```
 
 Open the project in [VSCode](https://code.visualstudio.com/):
@@ -42,32 +41,32 @@ code .env # Fill in the values accordingly.
 Start a local database (stored in the ".pglite" directory, so you do not need to install PostgreSQL) and leave it running:
 
 ```bash
-yarn db:local
+bun run db:local
 ```
 
 In another terminal, create the tables and run the server for development:
 
 ```bash
-yarn db:migrate
-yarn dev
+bun run db:migrate
+bun run dev
 ```
 
 Before committing, run the checks:
 
 ```bash
-yarn check
-yarn lint
-yarn test
+bun run check
+bun run lint
+bun run test
 ```
 
-After changing "src/db/schema.ts", run `yarn db:generate` to create a migration.
+After changing "src/db/schema.ts", run `bun run db:generate` to create a migration.
 
 <br>
 
 ## Production
 
 - Pushing to the `main` branch deploys the site to Vercel. Set the variables from ".env.example" in the Vercel project.
-- Migrations are not run automatically. Run `yarn db:migrate` with `DATABASE_URL` set to the production database.
+- Migrations are not run automatically. Run `bun run db:migrate` with `DATABASE_URL` set to the production database.
 - To make someone a moderator (or ban them), edit their row in the `user` table:
 
 ```sql

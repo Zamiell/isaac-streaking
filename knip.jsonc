@@ -1,13 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
 
-  // These are plugins and configs that "complete-lint" provides.
-  "ignoreDependencies": [
-    "@cspell/cspell-bundled-dicts",
-    "complete-lint",
-    "complete-tsconfig",
-    "eslint-config-complete",
-    "prettier-plugin-organize-imports",
-    "prettier-plugin-packagejson",
-  ],
+  // These are provided by "complete-lint", which is a meta-package.
+  "ignore": ["eslint.config.mjs", "prettier.config.mjs"],
+  "ignoreBinaries": ["cspell", "eslint", "knip", "prettier"],
+  "ignoreDependencies": ["complete-lint", "complete-tsconfig"],
 }

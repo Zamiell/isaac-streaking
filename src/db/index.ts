@@ -7,8 +7,16 @@ import * as schema from "./schema";
 export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 function createDatabase(url: string): Database {
-  // Prepared statements are not supported by the Supabase transaction pooler.
-  const client = postgres(url, { prepare: false });
+  const client = postgres(url, {
+    // Old versions of the Supabase transaction pooler hang on pipelined queries.
+    max_pipeline: 1,
+
+    // The Supabase transaction pooler does not support prepared statements.
+    prepare: false,
+
+    // We do not use custom types, and looking them up breaks the first query on the local database.
+    fetch_types: false,
+  });
   return drizzle(client, { schema });
 }
 
