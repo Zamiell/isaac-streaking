@@ -15,6 +15,7 @@ import {
   claimSubmission,
   releaseSubmission,
   reviewSubmission,
+  revokeStreak,
   submitRuns,
   withdrawSubmission,
 } from "./submissions";
@@ -51,9 +52,16 @@ const claimSchema = z.object({
   submissionId: submissionIdSchema,
 });
 
+const noteSchema = z.string().trim().max(500);
+
+const revokeSchema = z.object({
+  note: noteSchema,
+  streakId: z.coerce.number().int().positive(),
+});
+
 const reviewSchema = z.object({
   decision: z.enum(["approve", "reject"]),
-  note: z.string().trim().max(500),
+  note: noteSchema,
   submissionId: submissionIdSchema,
 });
 
@@ -214,6 +222,27 @@ export async function review(
     decision === "approve",
     note,
   );
+  if (error !== undefined) {
+    return {
+      error,
+      values: {
+        note,
+      },
+    };
+  }
+
+  revalidatePath("/review");
+  return {};
+}
+
+export async function revoke(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { db, user } = await requireModerator();
+  const { note, streakId } = revokeSchema.parse(Object.fromEntries(formData));
+
+  const error = await revokeStreak(db, user.id, streakId, note);
   if (error !== undefined) {
     return {
       error,

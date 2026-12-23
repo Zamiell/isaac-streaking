@@ -1,6 +1,16 @@
 import type { Database } from "@/db";
 import { importedStreak, run, streak, submission, user } from "@/db/schema";
-import { and, asc, count, desc, eq, inArray, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  max,
+  ne,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CategorySlug } from "./categories";
 import { isUniqueViolation } from "./errors";
@@ -296,6 +306,89 @@ export async function reviewSubmission(
   });
 }
 
+/**
+ * Invalidates an entire streak, since one fraudulent win means that none of it can be trusted. The
+ * submissions are kept as a record. Returns an error message if it did not work.
+ */
+export async function revokeStreak(
+  db: Database,
+  moderatorId: string,
+  streakId: number,
+  note: string,
+): Promise<string | undefined> {
+  if (note === "") {
+    return "You must give a reason when revoking a streak.";
+  }
+
+  return await db.transaction(async (tx) => {
+    const [found] = await tx
+      .select({ userId: streak.userId })
+      .from(streak)
+      .where(and(eq(streak.id, streakId), isNull(streak.revokedAt)))
+      .for("update");
+
+    if (found === undefined) {
+      return "This streak was already revoked.";
+    }
+
+    if (found.userId === moderatorId) {
+      return "You cannot revoke your own streak.";
+    }
+
+    const now = new Date();
+
+    // The player has to start a new streak.
+    await tx
+      .update(streak)
+      .set({
+        isAlive: false,
+        revokedAt: now,
+        revokeNote: note,
+        revokerId: moderatorId,
+      })
+      .where(eq(streak.id, streakId));
+
+    await tx
+      .update(submission)
+      .set({
+        reviewedAt: now,
+        reviewerId: moderatorId,
+        reviewNote: note,
+        status: "rejected",
+      })
+      .where(
+        and(
+          eq(submission.streakId, streakId),
+          eq(submission.status, "pending"),
+        ),
+      );
+
+    return undefined;
+  });
+}
+
+/** Streaks that can be revoked. The most recently submitted ones are first. */
+export async function getApprovedStreaks(db: Database) {
+  return await db
+    .select({
+      category: streak.category,
+      id: streak.id,
+      importedLength: importedStreak.length,
+      isAlive: streak.isAlive,
+      numRuns: count(run.id),
+      userId: streak.userId,
+      username: user.username,
+    })
+    .from(streak)
+    .innerJoin(user, eq(user.id, streak.userId))
+    .innerJoin(submission, eq(submission.streakId, streak.id))
+    .leftJoin(run, eq(run.submissionId, submission.id))
+    .leftJoin(importedStreak, eq(importedStreak.id, streak.importedStreakId))
+    .where(and(eq(submission.status, "approved"), isNull(streak.revokedAt)))
+    .groupBy(streak.id, user.username, importedStreak.length)
+    .orderBy(desc(max(submission.id)));
+}
+
 /** Oldest first. */
 export async function getPendingSubmissions(db: Database) {
   const claimer = alias(user, "claimer");
@@ -348,6 +441,8 @@ export async function getUserSubmissions(db: Database, userId: string) {
       id: submission.id,
       numRuns: count(run.id),
       reviewNote: submission.reviewNote,
+      revokedAt: streak.revokedAt,
+      revokeNote: streak.revokeNote,
       status: submission.status,
     })
     .from(submission)

@@ -64,6 +64,13 @@
       "when": 1798029827351,
       "tag": "0008_import_new_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798030293239,
+      "tag": "0009_revoke_streaks",
+      "breakpoints": true
     }
   ]
 }

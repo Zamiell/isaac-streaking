@@ -2,13 +2,14 @@ import { ClaimForm } from "@/components/ClaimForm";
 import { LinkPlayerForm } from "@/components/LinkPlayerForm";
 import { PageHeading } from "@/components/PageHeading";
 import { ReviewForm } from "@/components/ReviewForm";
+import { RevokeForm } from "@/components/RevokeForm";
 import { release, unlink } from "@/lib/actions";
 import { requireModerator } from "@/lib/auth";
 import { getCategory } from "@/lib/categories";
 import { formatDate, formatSubmission, formatTimeAgo } from "@/lib/format";
 import { getLinkedPlayers, getUnlinkedPlayers } from "@/lib/importedStreaks";
 import { formatSeed } from "@/lib/runs";
-import { getPendingSubmissions } from "@/lib/submissions";
+import { getApprovedStreaks, getPendingSubmissions } from "@/lib/submissions";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Review" };
@@ -16,6 +17,7 @@ export const metadata: Metadata = { title: "Review" };
 export default async function ReviewPage() {
   const { db, user } = await requireModerator();
   const submissions = await getPendingSubmissions(db);
+  const approvedStreaks = await getApprovedStreaks(db);
   const unlinkedPlayers = await getUnlinkedPlayers(db);
   const linkedPlayers = await getLinkedPlayers(db);
 
@@ -100,6 +102,43 @@ export default async function ReviewPage() {
           </li>
         ))}
       </ul>
+
+      <section className="mt-16">
+        <h2 className="mb-4 text-xl font-medium">Approved streaks</h2>
+        <p className="mb-6 text-gray-700">
+          If any win in a streak turns out to be fraudulent, revoke the streak.
+          All of it is removed from the leaderboard, including any part from the
+          spreadsheet. You cannot undo this.
+        </p>
+        {approvedStreaks.length === 0 ? (
+          <p className="text-gray-700">No streaks have been approved yet.</p>
+        ) : (
+          <ul className="divide-y divide-gray-200">
+            {approvedStreaks.map((streak) => (
+              <li className="py-3" key={streak.id}>
+                <p className="font-medium">
+                  {streak.username}, {getCategory(streak.category).name}
+                </p>
+                <p className="text-sm text-gray-600">
+                  {formatSubmission(
+                    streak.numRuns,
+                    !streak.isAlive,
+                    streak.importedLength,
+                  )}
+                </p>
+                {streak.userId !== user.id && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-sm font-medium text-red-700 hover:text-red-900">
+                      Revoke
+                    </summary>
+                    <RevokeForm streakId={streak.id} />
+                  </details>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="mt-16">
         <h2 className="mb-4 text-xl font-medium">

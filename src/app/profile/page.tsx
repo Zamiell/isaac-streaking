@@ -31,26 +31,33 @@ export default async function ProfilePage() {
         </p>
       ) : (
         <ul className="divide-y divide-gray-200">
-          {submissions.map((submission) => (
-            <li className="py-4" key={submission.id}>
-              <p className="font-medium">
-                {getCategory(submission.category).name}:{" "}
-                {formatSubmission(submission.numRuns, submission.endsStreak)}
-              </p>
-              <p className="text-sm text-gray-600">
-                {STATUS_TEXT[submission.status]}, submitted on{" "}
-                {formatDate(submission.createdAt)}
-              </p>
-              {submission.status === "pending" && (
-                <WithdrawForm submissionId={submission.id} />
-              )}
-              {submission.reviewNote !== null && (
-                <p className="mt-1 text-sm">
-                  Moderator note: {submission.reviewNote}
+          {submissions.map((submission) => {
+            const isRevoked =
+              submission.revokedAt !== null && submission.status === "approved";
+            const note = isRevoked
+              ? submission.revokeNote
+              : submission.reviewNote;
+            return (
+              <li className="py-4" key={submission.id}>
+                <p className="font-medium">
+                  {getCategory(submission.category).name}:{" "}
+                  {formatSubmission(submission.numRuns, submission.endsStreak)}
                 </p>
-              )}
-            </li>
-          ))}
+                <p className="text-sm text-gray-600">
+                  {isRevoked
+                    ? "Streak revoked"
+                    : STATUS_TEXT[submission.status]}
+                  , submitted on {formatDate(submission.createdAt)}
+                </p>
+                {submission.status === "pending" && (
+                  <WithdrawForm submissionId={submission.id} />
+                )}
+                {note !== null && (
+                  <p className="mt-1 text-sm">Moderator note: {note}</p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </main>

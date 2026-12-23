@@ -130,6 +130,11 @@ export const streak = pgTable(
         onDelete: "set null",
       }),
     createdAt,
+
+    /** If set, none of the streak counts, including the part from the spreadsheet. */
+    revokedAt: timestamp({ withTimezone: true }),
+    revokerId: text().references(() => user.id, { onDelete: "set null" }),
+    revokeNote: text(),
   },
   (table) => [
     index().on(table.category),

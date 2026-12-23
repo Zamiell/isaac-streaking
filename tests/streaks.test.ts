@@ -9,10 +9,12 @@ import {
 import { getLeaderboard } from "@/lib/leaderboard";
 import {
   claimSubmission,
+  getApprovedStreaks,
   getPendingSubmissions,
   getUserSubmissions,
   releaseSubmission,
   reviewSubmission,
+  revokeStreak,
   submitRuns,
   withdrawSubmission,
 } from "@/lib/submissions";
@@ -287,6 +289,42 @@ describe("streaks", () => {
     expect(reviewed.error).toContain("already reviewed");
   });
 
+  it("revokes an entire streak", async () => {
+    await submit("alice", 2);
+    await reviewAll();
+    await submit("alice", 3);
+    await reviewAll();
+    await submit("alice", 1);
+    const [approved] = await getApprovedStreaks(db);
+    expect(approved).toMatchObject({
+      numRuns: 5,
+      username: "alice",
+    });
+    const id = approved?.id ?? 0;
+
+    expect(await revokeStreak(db, "alice", id, "fake")).toContain("own");
+    expect(await revokeStreak(db, MODERATOR, id, "")).toContain("reason");
+    expect(await revokeStreak(db, MODERATOR, id, "fake")).toBeUndefined();
+    expect(await revokeStreak(db, MODERATOR, id, "fake")).toContain("already");
+
+    expect(await getRows()).toEqual([]);
+    expect(await getApprovedStreaks(db)).toEqual([]);
+    expect(await getPendingSubmissions(db)).toEqual([]);
+    const submissions = await getUserSubmissions(db, "alice");
+    expect(
+      submissions.map(({ revokeNote, status }) => [status, revokeNote]),
+    ).toEqual([
+      ["rejected", "fake"],
+      ["approved", "fake"],
+      ["approved", "fake"],
+    ]);
+
+    // The next submission starts a new streak.
+    await submit("alice", 1);
+    await reviewAll();
+    expect(await getRows()).toEqual([[1, "alice", 1, true]]);
+  });
+
   it("restricts reviews", async () => {
     await submit("alice", 1);
     const [pending] = await getPendingSubmissions(db);
@@ -341,6 +379,16 @@ describe("linkPlayer", () => {
     await submit("alice", 1);
     await reviewAll();
     expect(await getRows()).toEqual([[1, "alice", 42, false]]);
+  });
+
+  it("loses the imported part when the streak is revoked", async () => {
+    await addImported(40, "alive");
+    await link();
+    await submit("alice", 2);
+    await reviewAll();
+    const [approved] = await getApprovedStreaks(db);
+    await revokeStreak(db, MODERATOR, approved?.id ?? 0, "fake");
+    expect(await getRows()).toEqual([]);
   });
 
   it("can end an imported streak without any new wins", async () => {

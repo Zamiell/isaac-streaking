@@ -58,6 +58,7 @@ export async function getLeaderboard(
       and(
         eq(streak.category, category),
         eq(submission.status, "approved"),
+        isNull(streak.revokedAt),
         eq(user.isBanned, false),
       ),
     )
@@ -92,6 +93,7 @@ export async function getLeaderboard(
       and(
         eq(importedStreak.category, category),
         or(isNull(user.id), eq(user.isBanned, false)),
+        isNull(streak.revokedAt),
       ),
     );
 
