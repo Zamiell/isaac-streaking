@@ -7,10 +7,6 @@
 const config = {
   eslint: {},
 
-  // @template-customization-start
-  ignoreBinaries: ["prettier"], // Provided by "complete-lint".
-  // @template-customization-end
-
   ignoreDependencies: [
     "complete-lint", // This is a linting meta-package.
     "complete-tsconfig", // Provided by "complete-lint".

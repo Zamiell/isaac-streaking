@@ -10,7 +10,6 @@
     "db:local": "pglite-server --db=.pglite --port=5432 --max-connections=10",
     "db:migrate": "drizzle-kit migrate",
     "dev": "next dev",
-    "format": "prettier --write .",
     "lint": "bun ./scripts/lint.ts",
     "start": "next start",
     "test": "vitest run",
