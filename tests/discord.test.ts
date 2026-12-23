@@ -32,7 +32,7 @@ it("describes the submission without pinging anyone", async () => {
   const [url, options] = fetchMock.mock.calls[0] ?? [];
   expect(url).toBe(WEBHOOK_URL);
   expect(options?.body).toContain('"allowed_mentions":{"parse":[]}');
-  expect(options?.body).toContain("Eden: 3 wins, streak over.");
+  expect(options?.body).toContain("Eden - Chest: 3 wins, streak over.");
   expect(options?.body).toContain(String.raw`Old\\_Player`);
   expect(console.error).not.toHaveBeenCalled();
 });
@@ -42,7 +42,7 @@ it("describes a claim", async () => {
   await notifyClaim("Bob", SUBMISSION);
   const [, options] = fetchMock.mock.calls[0] ?? [];
   expect(options?.body).toContain("**Bob** is now [reviewing]");
-  expect(options?.body).toContain("Eden: 3 wins, streak over.");
+  expect(options?.body).toContain("Eden - Chest: 3 wins, streak over.");
 });
 
 it("does nothing without a webhook", async () => {

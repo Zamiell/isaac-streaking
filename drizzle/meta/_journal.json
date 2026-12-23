@@ -50,6 +50,13 @@
       "when": 1798029463815,
       "tag": "0006_claim_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798029674350,
+      "tag": "0007_rename_tainted_lost",
+      "breakpoints": true
     }
   ]
 }

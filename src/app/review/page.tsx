@@ -32,8 +32,7 @@ export default async function ReviewPage() {
             key={submission.id}
           >
             <h2 className="text-lg font-medium">
-              {submission.username},{" "}
-              {getCategory(submission.category).character}
+              {submission.username}, {getCategory(submission.category).name}
             </h2>
             <p className="text-sm text-gray-600">
               {formatSubmission(

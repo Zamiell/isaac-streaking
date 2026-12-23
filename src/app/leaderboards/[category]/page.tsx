@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = findCategory(slug);
   return category === undefined
     ? {}
-    : { title: `${category.character} Leaderboard` };
+    : { title: `${category.name} Leaderboard` };
 }
 
 /** Returns undefined if the database is not configured or not working. */
@@ -66,7 +66,7 @@ export default async function LeaderboardPage({ params }: Props) {
           unoptimized
           width={40}
         />
-        {category.character} Leaderboard
+        {category.name} Leaderboard
       </PageHeading>
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">

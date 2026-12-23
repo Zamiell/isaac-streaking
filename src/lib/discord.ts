@@ -36,7 +36,7 @@ function formatName(username: string): string {
 }
 
 function formatInfo({ category, endsStreak, numRuns }: SubmissionInfo): string {
-  return `${getCategory(category).character}: ${formatSubmission(numRuns, endsStreak)}`;
+  return `${getCategory(category).name}: ${formatSubmission(numRuns, endsStreak)}`;
 }
 
 /**

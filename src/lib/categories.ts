@@ -1,7 +1,7 @@
 interface Category {
-  /** Used in URLs and stored in the database, so it must never change. */
+  /** Used in URLs and stored in the database, so changing it requires a migration. */
   readonly slug: string;
-  readonly character: string;
+  readonly name: string;
   readonly goal: string;
   readonly goalDescription: string;
   readonly image: string;
@@ -10,14 +10,29 @@ interface Category {
 export const CATEGORIES = [
   {
     slug: "eden",
-    character: "Eden",
+    name: "Eden - Chest",
     goal: "Repentance - Chest",
     goalDescription: "Defeat Blue Baby.",
     image: "/characters/eden.png",
   },
   {
+    slug: "eden-4-goals",
+    name: "Eden - 4 Goals",
+    goal: "Repentance - 4 Goals",
+    goalDescription:
+      "Defeat Blue Baby, The Lamb, Mother, and The Beast, one per run. You can choose the order, but you must repeat it for the entire streak.",
+    image: "/characters/eden.png",
+  },
+  {
     slug: "lost",
-    character: "Tainted Lost",
+    name: "The Lost - Chest",
+    goal: "Repentance - Chest",
+    goalDescription: "Defeat Blue Baby.",
+    image: "/characters/lost.png",
+  },
+  {
+    slug: "tainted-lost",
+    name: "Tainted Lost - Chest",
     goal: "Repentance - Chest",
     goalDescription: "Defeat Blue Baby.",
     image: "/characters/tainted-lost.png",

@@ -34,7 +34,7 @@ export default async function ProfilePage() {
           {submissions.map((submission) => (
             <li className="py-4" key={submission.id}>
               <p className="font-medium">
-                {getCategory(submission.category).character}:{" "}
+                {getCategory(submission.category).name}:{" "}
                 {formatSubmission(submission.numRuns, submission.endsStreak)}
               </p>
               <p className="text-sm text-gray-600">

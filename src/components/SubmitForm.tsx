@@ -20,9 +20,9 @@ export function SubmitForm() {
           key={values?.["category"]}
           name="category"
         >
-          {CATEGORIES.map(({ slug, character, goal }) => (
+          {CATEGORIES.map(({ slug, name }) => (
             <option key={slug} value={slug}>
-              {character} ({goal})
+              {name}
             </option>
           ))}
         </select>

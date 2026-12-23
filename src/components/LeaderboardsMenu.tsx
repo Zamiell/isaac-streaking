@@ -63,11 +63,11 @@ export function LeaderboardsMenu() {
         <ChevronDownIcon className="size-4" />
       </button>
       <ul
-        className="absolute top-full left-0 z-10 mt-2 min-w-40 rounded-md bg-white py-1 shadow-lg ring-1 ring-black/5"
+        className="absolute top-full left-0 z-10 mt-2 w-max rounded-md bg-white py-1 shadow-lg ring-1 ring-black/5"
         hidden={!isOpen}
         id="leaderboards-menu"
       >
-        {CATEGORIES.map(({ slug, character }) => {
+        {CATEGORIES.map(({ slug, name }) => {
           const href = `/leaderboards/${slug}`;
           const isCurrent = pathname === href;
 
@@ -83,7 +83,7 @@ export function LeaderboardsMenu() {
                   setIsOpen(false);
                 }}
               >
-                {character}
+                {name}
               </Link>
             </li>
           );
