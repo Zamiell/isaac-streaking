@@ -1,5 +1,6 @@
 import type { Database } from "@/db";
 import * as schema from "@/db/schema";
+import { addStreak } from "@/lib/addStreak";
 import type { CategorySlug } from "@/lib/categories";
 import { editStreak } from "@/lib/editStreak";
 import {
@@ -621,6 +622,88 @@ describe("editStreak", () => {
 
     const imported = await addOldPlayer("alice");
     expect(await editStreak(db, "alice", imported, edit)).toContain("Another");
+  });
+});
+
+describe("addStreak", () => {
+  const input = {
+    category: CATEGORY,
+    channelUrl: "twitch.tv/New_Player",
+    clipUrl: "",
+    length: "30",
+    playerName: " New_Player ",
+    status: "alive",
+  } as const;
+
+  it("adds a streak for a player without an account", async () => {
+    expect(await addStreak(db, MODERATOR, input)).toBeUndefined();
+    const [entry] = await getLeaderboard(db, CATEGORY);
+    expect(entry).toMatchObject({
+      length: 30,
+      name: "New_Player",
+      profileUrl: "https://www.twitch.tv/New_Player",
+      status: "alive",
+    });
+    expect(await getUnlinkedPlayers(db)).toHaveLength(1);
+  });
+
+  it("lists a player once, even if the link is written differently", async () => {
+    await addStreak(db, MODERATOR, input);
+    const other = {
+      ...input,
+      channelUrl: "https://twitch.tv/new_player/",
+    };
+    expect(await addStreak(db, MODERATOR, other)).toContain("already listed");
+    expect(
+      await addStreak(db, MODERATOR, {
+        ...other,
+        length: "31",
+      }),
+    ).toContain("Edit that one");
+    expect(
+      await addStreak(db, MODERATOR, {
+        ...other,
+        length: "50",
+        status: "dead",
+      }),
+    ).toBeUndefined();
+    expect(await getRows()).toEqual([[1, "New_Player", 50, false]]);
+  });
+
+  it("gives the streak to the account that uses the channel", async () => {
+    await submit("alice", 5);
+    await reviewAll();
+    const lost = {
+      ...input,
+      category: "lost",
+      channelUrl: CHANNEL_URL,
+    } as const;
+    expect(await addStreak(db, "alice", lost)).toContain("Another moderator");
+    expect(await addStreak(db, MODERATOR, lost)).toBeUndefined();
+    const [entry] = await getLeaderboard(db, "lost");
+    expect(entry).toMatchObject({
+      length: 30,
+      name: "alice",
+    });
+    expect(
+      await addStreak(db, MODERATOR, {
+        ...lost,
+        category: CATEGORY,
+      }),
+    ).toContain("Edit that one");
+  });
+
+  it.each([
+    [{ playerName: " " }, "name"],
+    [{ channelUrl: "https://youtu.be/abc" }, "channel"],
+    [{ length: "0" }, "number"],
+    [{ clipUrl: "https://example.com" }, "clip"],
+  ])("rejects %j", async (changes, expected) => {
+    const error = await addStreak(db, MODERATOR, {
+      ...input,
+      ...changes,
+    });
+    expect(error).toContain(expected);
   });
 });
 

@@ -18,7 +18,7 @@ export function LinkPlayerForm({ players }: Props) {
   return (
     <form action={action} className="space-y-4">
       <label className="block font-medium">
-        Player in the spreadsheet
+        Player on the leaderboards
         <select
           className="field"
           defaultValue={values?.["profileUrl"] ?? ""}

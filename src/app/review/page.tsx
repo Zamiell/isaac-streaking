@@ -10,6 +10,7 @@ import { formatDate, formatSubmission, formatTimeAgo } from "@/lib/format";
 import { getLinkedPlayers, getUnlinkedPlayers } from "@/lib/importedStreaks";
 import { getApprovedStreaks, getPendingSubmissions } from "@/lib/submissions";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Review" };
 
@@ -119,11 +120,22 @@ export default async function ReviewPage() {
       </ul>
 
       <section className="mt-16">
+        <h2 className="mb-4 text-xl font-medium">Other players</h2>
+        <p className="mb-6">
+          You can add a streak for someone who did not submit it here. To edit a
+          streak, use the links on the leaderboards.
+        </p>
+        <Link className="button" href="/review/add">
+          Add a streak
+        </Link>
+      </section>
+
+      <section className="mt-16">
         <h2 className="mb-4 text-xl font-medium">Approved streaks</h2>
         <p className="mb-6">
           If any win in a streak turns out to be fraudulent, revoke the streak.
-          All of it is removed from the leaderboard, including any part from the
-          spreadsheet. You cannot undo this.
+          All of it is removed from the leaderboard, including any part from
+          before the player used this website. You cannot undo this.
         </p>
         {approvedStreaks.length === 0 ? (
           <p>No streaks have been approved yet.</p>
@@ -150,9 +162,7 @@ export default async function ReviewPage() {
       </section>
 
       <section className="mt-16">
-        <h2 className="mb-4 text-xl font-medium">
-          Link players from the spreadsheet
-        </h2>
+        <h2 className="mb-4 text-xl font-medium">Link players to accounts</h2>
         <p className="mb-6">
           Before you link a player, check that they own the channel. For
           example, their Discord profile can show a verified Twitch or YouTube

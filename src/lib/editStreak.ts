@@ -203,7 +203,7 @@ export async function editStreak(
             .from(importedStreak)
             .where(eq(importedStreak.id, submitted.importedStreakId));
           if (imported !== undefined && length.length < imported.length) {
-            return `This streak already had ${formatWins(imported.length)} on the spreadsheet.`;
+            return `This streak already had ${formatWins(imported.length)} before the player continued it on this website.`;
           }
         }
 

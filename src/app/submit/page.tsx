@@ -23,7 +23,7 @@ export default async function SubmitPage() {
         your VODs still exist.
       </p>
       <p className="mb-6">
-        Are you on the spreadsheet? Ask a moderator on{" "}
+        Are you already on a leaderboard? Ask a moderator on{" "}
         <ExternalLink href={DISCORD_URL}>Discord</ExternalLink> to link your old
         streaks to this account.
       </p>

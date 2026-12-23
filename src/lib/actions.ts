@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
+import { addStreak } from "./addStreak";
 import { getAuth, getUser, requireModerator, requireUser } from "./auth";
 import { CATEGORIES } from "./categories";
 import { notifyClaim, notifySubmission } from "./discord";
@@ -63,11 +64,28 @@ const revokeSchema = z.object({
   streakId: z.coerce.number().int().positive(),
 });
 
+const statusSchema = z.enum([
+  "alive",
+  "dead",
+  "dropped",
+  "on_pause",
+  "unknown",
+]);
+
+const newStreakSchema = z.object({
+  category: z.enum(CATEGORIES.map(({ slug }) => slug)),
+  channelUrl: z.string().max(200),
+  clipUrl: z.string().max(500),
+  length: z.string(),
+  playerName: z.string().max(50),
+  status: statusSchema,
+});
+
 const editSchema = z.object({
   clipUrl: z.string().max(500),
   id: z.string(),
   length: z.string(),
-  status: z.enum(["alive", "dead", "dropped", "on_pause", "unknown"]),
+  status: statusSchema,
 });
 
 const reviewSchema = z.object({
@@ -252,6 +270,24 @@ export async function revoke(
 
   revalidatePath("/review");
   return {};
+}
+
+export async function add(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { db, user } = await requireModerator();
+  const values = newStreakSchema.parse(Object.fromEntries(formData));
+
+  const error = await addStreak(db, user.id, values);
+  if (error !== undefined) {
+    return {
+      error,
+      values,
+    };
+  }
+
+  redirect(`/leaderboards/${values.category}`);
 }
 
 export async function edit(

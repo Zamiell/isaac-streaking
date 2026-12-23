@@ -219,8 +219,8 @@ export const importedStreakStatus = pgEnum("imported_streak_status", [
 ]);
 
 /**
- * The streaks that were imported from the spreadsheet. It only listed totals, so these do not have
- * any runs.
+ * The streaks that were imported from the spreadsheet or added by a moderator. These do not have
+ * any submissions.
  */
 export const importedStreak = pgTable(
   "imported_streak",
@@ -240,7 +240,7 @@ export const importedStreak = pgTable(
     /** Usually a clip of how the streak ended. */
     videoUrl: text(),
 
-    /** The moderator who last edited this, if any. */
+    /** The moderator who added or last edited this, if any. */
     editorId: text().references(() => user.id, { onDelete: "set null" }),
     editedAt: timestamp({ withTimezone: true }),
   },

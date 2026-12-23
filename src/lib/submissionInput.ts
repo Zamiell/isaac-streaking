@@ -1,6 +1,9 @@
 /** The longest streak so far is 4822 wins. */
 const MAX_LENGTH = 99_999;
 
+export const CHANNEL_ERROR =
+  "The channel must be a link to a Twitch or YouTube channel, not to a video.";
+
 const VIDEO_DOMAINS = ["twitch.tv", "youtube.com", "youtu.be"] as const;
 
 /** For example: "/Zamiell" */
@@ -44,10 +47,7 @@ type ParseResult =
 export function parseSubmission(raw: RawSubmission): ParseResult {
   const channelUrl = parseChannelUrl(raw.channelUrl);
   if (channelUrl === undefined) {
-    return {
-      error:
-        "The channel must be a link to a Twitch or YouTube channel, not to a video.",
-    };
+    return { error: CHANNEL_ERROR };
   }
 
   const { error: lengthError, length } = parseLength(raw.length);
@@ -134,7 +134,7 @@ function isVideoSite(url: URL): boolean {
 }
 
 /** Returns the link in a consistent format, or undefined if it is not a link to a channel. */
-function parseChannelUrl(text: string): string | undefined {
+export function parseChannelUrl(text: string): string | undefined {
   const url = parseUrl(text);
   if (url === undefined) {
     return undefined;
