@@ -1,5 +1,4 @@
 import { CategoryTabs } from "@/components/CategoryTabs";
-import { ExternalLink } from "@/components/ExternalLink";
 import { getDB } from "@/db";
 import { signIn } from "@/lib/actions";
 import { canModerate, getAuth, getUserIfAvailable } from "@/lib/auth";
@@ -7,7 +6,6 @@ import type { CategorySlug } from "@/lib/categories";
 import { findCategory } from "@/lib/categories";
 import { STATUS_TEXT } from "@/lib/format";
 import { getLeaderboard } from "@/lib/leaderboard";
-import { SPREADSHEET_URL } from "@/lib/links";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -169,14 +167,6 @@ export default async function LeaderboardPage({ params }: Props) {
               ))}
             </tbody>
           </table>
-        )}
-
-        {entries?.some(({ isImported }) => isImported) === true && (
-          <p className="mt-6 text-faded sm:px-3">
-            Some of these streaks are from{" "}
-            <ExternalLink href={SPREADSHEET_URL}>the spreadsheet</ExternalLink>,
-            so their status might be out of date.
-          </p>
         )}
       </div>
     </main>

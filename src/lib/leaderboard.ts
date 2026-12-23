@@ -11,7 +11,6 @@ export type StreakStatus = (typeof importedStreakStatus.enumValues)[number];
 
 interface LeaderboardEntry {
   readonly id: string;
-  readonly isImported: boolean;
   readonly length: number;
   readonly name: string;
 
@@ -112,7 +111,6 @@ export async function getLeaderboard(
   const rankedStreaks = db
     .select({
       id: allStreaks.id,
-      isImported: allStreaks.isImported,
       length: allStreaks.length,
       name: allStreaks.name,
       place:
@@ -130,7 +128,6 @@ export async function getLeaderboard(
   return await db
     .select({
       id: rankedStreaks.id,
-      isImported: rankedStreaks.isImported,
       length: rankedStreaks.length,
       name: rankedStreaks.name,
       player: rankedStreaks.player,
