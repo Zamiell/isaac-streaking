@@ -1,0 +1,3 @@
+ALTER TABLE "streak" ADD COLUMN "importedStreakId" integer;--> statement-breakpoint
+ALTER TABLE "streak" ADD CONSTRAINT "streak_importedStreakId_imported_streak_id_fk" FOREIGN KEY ("importedStreakId") REFERENCES "public"."imported_streak"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "streak" ADD CONSTRAINT "streak_importedStreakId_unique" UNIQUE("importedStreakId");

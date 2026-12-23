@@ -1,7 +1,10 @@
+import { LinkPlayerForm } from "@/components/LinkPlayerForm";
 import { PageHeading } from "@/components/PageHeading";
 import { ReviewForm } from "@/components/ReviewForm";
+import { unlink } from "@/lib/actions";
 import { requireModerator } from "@/lib/auth";
 import { getCategory } from "@/lib/categories";
+import { getLinkedPlayers, getUnlinkedPlayers } from "@/lib/importedStreaks";
 import { formatSeed } from "@/lib/runs";
 import { getPendingSubmissions } from "@/lib/streaks";
 import type { Metadata } from "next";
@@ -11,6 +14,8 @@ export const metadata: Metadata = { title: "Review" };
 export default async function ReviewPage() {
   const { db, user } = await requireModerator();
   const submissions = await getPendingSubmissions(db);
+  const unlinkedPlayers = await getUnlinkedPlayers(db);
+  const linkedPlayers = await getLinkedPlayers(db);
 
   return (
     <main className="mx-auto max-w-3xl px-4">
@@ -31,6 +36,8 @@ export default async function ReviewPage() {
             <p className="text-sm text-gray-600">
               {submission.runs.length}{" "}
               {submission.runs.length === 1 ? "win" : "wins"}
+              {submission.importedLength !== null
+                && `, continuing a streak of ${submission.importedLength} from the spreadsheet`}
               {submission.endsStreak && ", streak over"}, submitted on{" "}
               {submission.createdAt.toISOString().slice(0, 10)}
             </p>
@@ -58,6 +65,46 @@ export default async function ReviewPage() {
           </li>
         ))}
       </ul>
+
+      <section className="mt-16">
+        <h2 className="mb-4 text-xl font-medium">
+          Link players from the old spreadsheet
+        </h2>
+        <p className="mb-6 text-gray-700">
+          Before you link a player, check that they own the channel. For
+          example, their Discord profile can show a verified Twitch or YouTube
+          account. If their streak was alive or on pause, their new wins are
+          added to it.
+        </p>
+        <LinkPlayerForm players={unlinkedPlayers} />
+        <ul className="mt-6 divide-y divide-gray-200">
+          {linkedPlayers.map(({ playerName, profileUrl, userId, username }) => (
+            <li
+              className="flex items-center justify-between gap-4 py-3"
+              key={profileUrl}
+            >
+              <span>
+                <a href={profileUrl} rel="nofollow noreferrer">
+                  {playerName}
+                </a>{" "}
+                is linked to {username}
+              </span>
+              {userId !== user.id && (
+                <form action={unlink}>
+                  <input name="profileUrl" type="hidden" value={profileUrl} />
+                  <button
+                    aria-label={`Unlink ${playerName}`}
+                    className="cursor-pointer text-sm font-medium text-red-700 hover:text-red-900"
+                    type="submit"
+                  >
+                    Unlink
+                  </button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

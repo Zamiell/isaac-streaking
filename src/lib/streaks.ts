@@ -45,7 +45,10 @@ export async function getLeaderboard(
   const submittedStreaks = db
     .select({
       id: sql<string>`'streak-' || ${streak.id}`.as("id"),
-      length: sql<number>`count(${run.id})::integer`.as("length"),
+      length:
+        sql<number>`(count(${run.id}) + coalesce(${importedStreak.length}, 0))::integer`.as(
+          "length",
+        ),
       name: sql<string>`coalesce(${user.username}, 'Unknown')`.as("name"),
       player: sql<string>`${streak.userId}`.as("player"),
       profileUrl: sql<string | null>`null::text`.as("profile_url"),
@@ -64,6 +67,7 @@ export async function getLeaderboard(
     .innerJoin(user, eq(user.id, streak.userId))
     .innerJoin(submission, eq(submission.streakId, streak.id))
     .innerJoin(run, eq(run.submissionId, submission.id))
+    .leftJoin(importedStreak, eq(importedStreak.id, streak.importedStreakId))
     .where(
       and(
         eq(streak.category, category),
@@ -71,7 +75,7 @@ export async function getLeaderboard(
         eq(user.isBanned, false),
       ),
     )
-    .groupBy(streak.id, user.username);
+    .groupBy(streak.id, user.username, importedStreak.length);
 
   const importedStreaks = db
     .select({
@@ -160,7 +164,10 @@ export async function submitRuns(
   try {
     return await db.transaction(async (tx) => {
       const [existing] = await tx
-        .select({ id: streak.id })
+        .select({
+          id: streak.id,
+          importedStreakId: streak.importedStreakId,
+        })
         .from(streak)
         .where(
           and(
@@ -192,7 +199,10 @@ export async function submitRuns(
         return PENDING_ERROR;
       }
 
-      if (runs.length === 0 && (!endsStreak || previousRuns.length === 0)) {
+      const hasWins =
+        previousRuns.length > 0
+        || (existing !== undefined && existing.importedStreakId !== null);
+      if (runs.length === 0 && (!endsStreak || !hasWins)) {
         return "You must submit at least one run.";
       }
 
@@ -258,6 +268,7 @@ export async function reviewSubmission(
     const [found] = await tx
       .select({
         endsStreak: submission.endsStreak,
+        importedStreakId: streak.importedStreakId,
         streakId: submission.streakId,
         userId: streak.userId,
       })
@@ -295,6 +306,13 @@ export async function reviewSubmission(
         .update(streak)
         .set({ isAlive: false })
         .where(eq(streak.id, found.streakId));
+
+      if (found.importedStreakId !== null) {
+        await tx
+          .update(importedStreak)
+          .set({ status: "dead" })
+          .where(eq(importedStreak.id, found.importedStreakId));
+      }
     }
 
     return undefined;
@@ -309,12 +327,14 @@ export async function getPendingSubmissions(db: Database) {
       createdAt: submission.createdAt,
       endsStreak: submission.endsStreak,
       id: submission.id,
+      importedLength: importedStreak.length,
       userId: streak.userId,
       username: user.username,
     })
     .from(submission)
     .innerJoin(streak, eq(streak.id, submission.streakId))
     .innerJoin(user, eq(user.id, streak.userId))
+    .leftJoin(importedStreak, eq(importedStreak.id, streak.importedStreakId))
     .where(and(eq(submission.status, "pending"), eq(user.isBanned, false)))
     .orderBy(asc(submission.id))
     .limit(20);

@@ -17,6 +17,17 @@ export default async function SubmitPage() {
         to the end of it. A moderator will check them against{" "}
         <Link href="/about">the rules</Link> before they count.
       </p>
+      <p className="mb-6 text-gray-700">
+        Were you on the old spreadsheet? Ask a moderator on{" "}
+        <a
+          href="https://discord.gg/GwhUeQjHTF"
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          Discord
+        </a>{" "}
+        to link your old streaks to this account.
+      </p>
       <SubmitForm />
     </main>
   );

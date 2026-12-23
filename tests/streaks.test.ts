@@ -1,6 +1,11 @@
 import type { Database } from "@/db";
 import * as schema from "@/db/schema";
 import {
+  getUnlinkedPlayers,
+  linkPlayer,
+  unlinkPlayer,
+} from "@/lib/importedStreaks";
+import {
   getLeaderboard,
   getPendingSubmissions,
   getUserSubmissions,
@@ -240,6 +245,99 @@ describe("streaks", () => {
     expect(await reviewSubmission(db, MODERATOR, id, true, "")).toContain(
       "already reviewed",
     );
+  });
+});
+
+describe("linkPlayer", () => {
+  const profileUrl = "https://www.twitch.tv/old_player";
+
+  async function addImported(
+    length: number,
+    status: "alive" | "dead" | "on_pause",
+    category = CATEGORY,
+  ) {
+    await db.insert(schema.importedStreak).values({
+      category,
+      length,
+      playerName: "Old_Player",
+      profileUrl,
+      status,
+    });
+  }
+
+  async function link(username = "alice") {
+    return await linkPlayer(db, MODERATOR, profileUrl, username);
+  }
+
+  it("continues a streak that was still going", async () => {
+    await addImported(40, "on_pause");
+    await addImported(9, "dead", "lost");
+    expect(await link()).toBeUndefined();
+    expect(await getRows()).toEqual([[1, "alice", 40, false]]);
+
+    await submit("alice", 2);
+    const [pending] = await getPendingSubmissions(db);
+    expect(pending?.importedLength).toBe(40);
+    await reviewAll();
+    expect(await getRows()).toEqual([[1, "alice", 42, true]]);
+
+    await submit("alice", 0, true);
+    await reviewAll();
+    await submit("alice", 1);
+    await reviewAll();
+    expect(await getRows()).toEqual([[1, "alice", 42, false]]);
+  });
+
+  it("can end an imported streak without any new wins", async () => {
+    await addImported(40, "alive");
+    await link();
+    expect(await submit("alice", 0, true)).toBeUndefined();
+    await reviewAll();
+    const [entry] = await getLeaderboard(db, CATEGORY);
+    expect(entry).toMatchObject({
+      length: 40,
+      status: "dead",
+    });
+  });
+
+  it("counts wins from before the account was linked", async () => {
+    await submit("alice", 3, true);
+    await reviewAll();
+    await submit("alice", 1);
+    await reviewAll();
+    await addImported(40, "alive");
+    await link();
+    expect(await getRows()).toEqual([[1, "alice", 43, false]]);
+  });
+
+  it("does not continue a streak that was over", async () => {
+    await addImported(40, "dead");
+    await link();
+    await submit("alice", 2);
+    await reviewAll();
+    expect(await getRows()).toEqual([[1, "alice", 40, false]]);
+  });
+
+  it("rejects bad links", async () => {
+    await addImported(40, "alive");
+    expect(await link("nobody")).toContain("no account");
+    expect(await link(MODERATOR)).toContain("Another moderator");
+    await link();
+    expect(await link("bob")).toContain("already linked");
+    expect(await getUnlinkedPlayers(db)).toEqual([]);
+  });
+
+  it("can be undone", async () => {
+    await addImported(40, "alive");
+    await link();
+    await submit("alice", 2);
+    await reviewAll();
+    await unlinkPlayer(db, profileUrl);
+    expect(await getRows()).toEqual([
+      [1, "Old_Player", 40, true],
+      [2, "alice", 2, true],
+    ]);
+    expect(await link("bob")).toBeUndefined();
   });
 });
 

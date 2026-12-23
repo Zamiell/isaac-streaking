@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   boolean,
   index,
@@ -120,6 +121,13 @@ export const streak = pgTable(
     category: text().notNull(),
 
     isAlive: boolean().notNull().default(true),
+
+    /** If set, this streak started in the spreadsheet, so its length is added to the runs. */
+    importedStreakId: integer()
+      .unique()
+      .references((): AnyPgColumn => importedStreak.id, {
+        onDelete: "set null",
+      }),
     createdAt,
   },
   (table) => [
@@ -202,7 +210,7 @@ export const importedStreak = pgTable(
     playerName: text().notNull(),
     profileUrl: text().notNull(),
 
-    /** Set this if the player makes an account, so that they are not listed twice. */
+    /** Set by a moderator after the player makes an account. */
     userId: text().references(() => user.id, { onDelete: "set null" }),
     length: integer().notNull(),
     status: importedStreakStatus().notNull(),

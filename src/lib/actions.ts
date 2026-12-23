@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getAuth, getUser, requireModerator, requireUser } from "./auth";
 import { CATEGORIES } from "./categories";
+import { linkPlayer, unlinkPlayer } from "./importedStreaks";
 import { parseRuns } from "./runs";
 import { reviewSubmission, submitRuns } from "./streaks";
 import { setUsername } from "./users";
@@ -25,6 +26,13 @@ const submitSchema = z.object({
   endsStreak: z.literal("on").optional(),
   runs: z.string(),
 });
+
+const linkSchema = z.object({
+  profileUrl: z.string(),
+  username: z.string().trim(),
+});
+
+const unlinkSchema = z.object({ profileUrl: z.string() });
 
 const reviewSchema = z.object({
   decision: z.enum(["approve", "reject"]),
@@ -140,4 +148,35 @@ export async function review(
 
   revalidatePath("/review");
   return {};
+}
+
+export async function link(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { db, user } = await requireModerator();
+  const values = linkSchema.parse(Object.fromEntries(formData));
+
+  const error = await linkPlayer(
+    db,
+    user.id,
+    values.profileUrl,
+    values.username,
+  );
+  if (error !== undefined) {
+    return {
+      error,
+      values,
+    };
+  }
+
+  revalidatePath("/review");
+  return {};
+}
+
+export async function unlink(formData: FormData): Promise<void> {
+  const { db } = await requireModerator();
+  const { profileUrl } = unlinkSchema.parse(Object.fromEntries(formData));
+  await unlinkPlayer(db, profileUrl);
+  revalidatePath("/review");
 }
