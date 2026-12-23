@@ -53,8 +53,14 @@ async function reviewAll(isApproved = true) {
   const submissions = await getPendingSubmissions(db);
   for (const { id } of submissions) {
     // eslint-disable-next-line no-await-in-loop
-    const error = await reviewSubmission(db, MODERATOR, id, isApproved, "note");
-    expect(error).toBeUndefined();
+    const result = await reviewSubmission(
+      db,
+      MODERATOR,
+      id,
+      isApproved,
+      "note",
+    );
+    expect(result.error).toBeUndefined();
   }
 }
 
@@ -347,14 +353,18 @@ describe("streaks", () => {
     const [pending] = await getPendingSubmissions(db);
     const id = pending?.id ?? 0;
 
-    expect(await reviewSubmission(db, "alice", id, true, "")).toContain("own");
-    expect(await reviewSubmission(db, MODERATOR, id, false, "")).toContain(
-      "reason",
-    );
-    expect(await reviewSubmission(db, MODERATOR, id, true, "")).toBeUndefined();
-    expect(await reviewSubmission(db, MODERATOR, id, true, "")).toContain(
-      "already reviewed",
-    );
+    const own = await reviewSubmission(db, "alice", id, true, "");
+    expect(own.error).toContain("own");
+    const noReason = await reviewSubmission(db, MODERATOR, id, false, "");
+    expect(noReason.error).toContain("reason");
+    expect(await reviewSubmission(db, MODERATOR, id, true, "")).toEqual({
+      category: CATEGORY,
+      endsStreak: false,
+      length: 1,
+      username: "alice",
+    });
+    const late = await reviewSubmission(db, MODERATOR, id, true, "");
+    expect(late.error).toContain("already reviewed");
   });
 });
 

@@ -9,7 +9,7 @@ import { z } from "zod";
 import { addStreak } from "./addStreak";
 import { getAuth, getUser, requireModerator, requireUser } from "./auth";
 import { CATEGORIES } from "./categories";
-import { notifyClaim, notifySubmission } from "./discord";
+import { notifyClaim, notifyReview, notifySubmission } from "./discord";
 import { editStreak, getEditableStreak } from "./editStreak";
 import { linkPlayer, unlinkPlayer } from "./importedStreaks";
 import { parseSubmission } from "./submissionInput";
@@ -226,26 +226,36 @@ export async function review(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { db, user } = await requireModerator();
+  const { db, user, username } = await requireModerator();
   const { decision, note, submissionId } = reviewSchema.parse(
     Object.fromEntries(formData),
   );
 
-  const error = await reviewSubmission(
+  const isApproved = decision === "approve";
+  const result = await reviewSubmission(
     db,
     user.id,
     submissionId,
-    decision === "approve",
+    isApproved,
     note,
   );
-  if (error !== undefined) {
+  if (result.error !== undefined) {
     return {
-      error,
+      error: result.error,
       values: {
         note,
       },
     };
   }
+
+  after(async () => {
+    await notifyReview(username, isApproved, {
+      category: result.category,
+      endsStreak: result.endsStreak,
+      length: result.length,
+      username: result.username ?? "Unknown",
+    });
+  });
 
   revalidatePath("/review");
   return {};

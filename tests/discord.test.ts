@@ -1,4 +1,4 @@
-import { notifyClaim, notifySubmission } from "@/lib/discord";
+import { notifyClaim, notifyReview, notifySubmission } from "@/lib/discord";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const WEBHOOK_URL = "https://discord.com/api/webhooks/1/token";
@@ -42,6 +42,17 @@ it("describes a claim", async () => {
   await notifyClaim("Bob", SUBMISSION);
   const [, options] = fetchMock.mock.calls[0] ?? [];
   expect(options?.body).toContain("**Bob** is now [reviewing]");
+  expect(options?.body).toContain("Eden - Chest: 3 wins, streak over.");
+});
+
+it.each([
+  [true, "approved"],
+  [false, "rejected"],
+])("describes a review (approved: %s)", async (isApproved, verb) => {
+  fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+  await notifyReview("Bob", isApproved, SUBMISSION);
+  const [, options] = fetchMock.mock.calls[0] ?? [];
+  expect(options?.body).toContain(`**Bob** ${verb} the submission from`);
   expect(options?.body).toContain("Eden - Chest: 3 wins, streak over.");
 });
 

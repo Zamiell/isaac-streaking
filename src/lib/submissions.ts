@@ -163,7 +163,8 @@ export async function withdrawSubmission(
     );
 }
 
-type ClaimResult =
+/** Describes the submission that was changed, or why it did not work. */
+type SubmissionResult =
   | {
       readonly category: CategorySlug;
       readonly endsStreak: boolean;
@@ -182,7 +183,7 @@ export async function claimSubmission(
   moderatorId: string,
   submissionId: number,
   isTakeover: boolean,
-): Promise<ClaimResult> {
+): Promise<SubmissionResult> {
   return await db.transaction(async (tx) => {
     const [found] = await tx
       .select({
@@ -255,38 +256,42 @@ export async function releaseSubmission(
     );
 }
 
-/** Returns an error message if it did not work. */
+/** Approves or rejects a submission. A note is required when rejecting. */
 export async function reviewSubmission(
   db: Database,
   reviewerId: string,
   submissionId: number,
   isApproved: boolean,
   note: string,
-): Promise<string | undefined> {
+): Promise<SubmissionResult> {
   return await db.transaction(async (tx) => {
     const [found] = await tx
       .select({
+        category: streak.category,
         endsStreak: submission.endsStreak,
+        length: submission.length,
         streakId: submission.streakId,
         userId: streak.userId,
+        username: user.username,
       })
       .from(submission)
       .innerJoin(streak, eq(streak.id, submission.streakId))
+      .innerJoin(user, eq(user.id, streak.userId))
       .where(
         and(eq(submission.id, submissionId), eq(submission.status, "pending")),
       )
-      .for("update");
+      .for("update", { of: [submission, streak] });
 
     if (found === undefined) {
-      return ALREADY_REVIEWED_ERROR;
+      return { error: ALREADY_REVIEWED_ERROR };
     }
 
     if (found.userId === reviewerId) {
-      return "You cannot review your own submission.";
+      return { error: "You cannot review your own submission." };
     }
 
     if (!isApproved && note === "") {
-      return "You must give a reason when rejecting a submission.";
+      return { error: "You must give a reason when rejecting a submission." };
     }
 
     await tx
@@ -306,7 +311,12 @@ export async function reviewSubmission(
         .where(eq(streak.id, found.streakId));
     }
 
-    return undefined;
+    return {
+      category: found.category,
+      endsStreak: found.endsStreak,
+      length: found.length,
+      username: found.username,
+    };
   });
 }
 

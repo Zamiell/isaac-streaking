@@ -30,6 +30,18 @@ export async function notifyClaim(
   );
 }
 
+/** Tells the Discord server that a moderator has approved or rejected a submission. */
+export async function notifyReview(
+  moderatorUsername: string,
+  isApproved: boolean,
+  info: SubmissionInfo,
+): Promise<void> {
+  const verb = isApproved ? "approved" : "rejected";
+  await sendMessage(
+    `${formatName(moderatorUsername)} ${verb} the submission from ${formatName(info.username)} for ${formatInfo(info)}.`,
+  );
+}
+
 function formatName(username: string): string {
   // Underscores are the only Markdown characters that usernames can have.
   return `**${username.replaceAll("_", String.raw`\_`)}**`;
