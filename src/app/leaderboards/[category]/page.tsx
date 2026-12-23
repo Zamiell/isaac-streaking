@@ -72,9 +72,19 @@ export default async function LeaderboardPage({ params }: Props) {
             </p>
           </div>
           {user !== undefined && (
-            <Link className="button sm:text-xl" href="/submit">
-              Add your streak
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              {isModerator && (
+                <Link
+                  className="button button-secondary sm:text-xl"
+                  href={`/review/add?category=${category.slug}`}
+                >
+                  Add a player
+                </Link>
+              )}
+              <Link className="button sm:text-xl" href="/submit">
+                Add your streak
+              </Link>
+            </div>
           )}
           {user === undefined && getAuth() !== undefined && (
             <form action={signIn}>

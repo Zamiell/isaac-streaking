@@ -6,7 +6,12 @@ import { STATUS_TEXT } from "@/lib/format";
 import { useActionState } from "react";
 import { FormError } from "./FormError";
 
-export function AddStreakForm() {
+interface Props {
+  /** The category that is selected at first. */
+  readonly category: string | undefined;
+}
+
+export function AddStreakForm({ category }: Props) {
   const [state, action, isPending] = useActionState(add, {});
   const { values } = state;
 
@@ -17,7 +22,7 @@ export function AddStreakForm() {
         Category
         <select
           className="field"
-          defaultValue={values?.["category"]}
+          defaultValue={values?.["category"] ?? category}
           key={`category-${values?.["category"]}`}
           name="category"
         >
