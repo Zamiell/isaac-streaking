@@ -1,6 +1,14 @@
 // The configuration file for TypeScript.
 {
-  "extends": "complete-tsconfig/tsconfig.base.json",
+  "$schema": "https://raw.githubusercontent.com/complete-ts/complete/main/packages/complete-tsconfig/schemas/tsconfig-strict-schema.json",
+
+  "extends": [
+    // https://github.com/complete-ts/complete/blob/main/packages/complete-tsconfig/tsconfig.base.json
+    "complete-tsconfig/tsconfig.base.json",
+  ],
+
+  // @template-customization-start
+
   "compilerOptions": {
     "target": "ES2024",
     "lib": ["DOM", "DOM.Iterable", "ES2024"],
@@ -25,4 +33,6 @@
     ".next/dev/types/**/*.ts",
   ],
   "exclude": ["node_modules"],
+
+  // @template-customization-end
 }

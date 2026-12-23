@@ -6,15 +6,15 @@
   "type": "module",
   "scripts": {
     "build": "next build",
-    "check": "next typegen && tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:local": "pglite-server --db=.pglite --port=5432 --max-connections=10",
     "db:migrate": "drizzle-kit migrate",
     "dev": "next dev",
     "format": "prettier --write .",
-    "lint": "eslint --max-warnings 0 . && prettier --log-level=warn --check . && knip --no-progress && cspell --no-progress --no-summary . && cspell-check-unused-words",
+    "lint": "bun ./scripts/lint.ts",
     "start": "next start",
-    "test": "vitest run"
+    "test": "vitest run",
+    "update": "complete-cli update"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
@@ -35,7 +35,9 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "complete-cli": "2.1.0",
     "complete-lint": "^5.29.1",
+    "complete-node": "20.0.0",
     "drizzle-kit": "^0.31.11",
     "tailwindcss": "^4.3.5",
     "typescript": "6.0.3",

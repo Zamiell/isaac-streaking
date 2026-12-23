@@ -69,10 +69,10 @@ export function getAuth(): ReturnType<typeof createAuth> | undefined {
   const clientSecret = process.env["DISCORD_CLIENT_SECRET"] ?? "";
 
   if (
-    db === undefined ||
-    secret === "" ||
-    clientId === "" ||
-    clientSecret === ""
+    db === undefined
+    || secret === ""
+    || clientId === ""
+    || clientSecret === ""
   ) {
     return undefined;
   }

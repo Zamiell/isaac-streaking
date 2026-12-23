@@ -3,7 +3,8 @@
 <!-- cspell:ignore Aruthe,Childy,cutifire,Kaizoku,mgln,Moucheron,Poilopopo,Quipet,slvn,Superpaper,Toooschi -->
 <!-- markdownlint-disable MD033 -->
 
-Rules are voted on in the [Isaac Streaking Discord server](https://discord.gg/GwhUeQjHTF).
+Rules are voted on in the
+[Isaac Streaking Discord server](https://discord.gg/GwhUeQjHTF).
 
 <br>
 
@@ -50,7 +51,8 @@ Rules are voted on in the [Isaac Streaking Discord server](https://discord.gg/Gw
 
 - Yes.
 - 17 yes, 1 no.
-- This includes mods that make lucky pennies easier to see and tinted rocks easier to see.
+- This includes mods that make lucky pennies easier to see and tinted rocks
+  easier to see.
 
 ### Are you allowed to use mods that skip the "giantbook" animations? [by cutifire]
 
@@ -76,7 +78,9 @@ Rules are voted on in the [Isaac Streaking Discord server](https://discord.gg/Gw
 
 - Yes.
 - 8 yes, 5 no.
-- This mod does not alter gameplay, which is shown by cutifire's videos. [<a href="https://www.youtube.com/watch?v=MbDBpf-zE88&feature=youtu.be">1</a>] [<a href="https://www.youtube.com/watch?v=LfPNXTCKwXs&feature=youtu.be">2</a>]
+- This mod does not alter gameplay, which is shown by cutifire's videos.
+  [<a href="https://www.youtube.com/watch?v=MbDBpf-zE88&feature=youtu.be">1</a>]
+  [<a href="https://www.youtube.com/watch?v=LfPNXTCKwXs&feature=youtu.be">2</a>]
 
 ### Are you allowed to save and quit the run in order to reset the Kidney Stone timer? [by SuperpaperChildy]
 
@@ -91,7 +95,8 @@ Rules are voted on in the [Isaac Streaking Discord server](https://discord.gg/Gw
 
 - Yes.
 - 15 yes, 4 no.
-- The exception is if the TMTRAINER comes from Eden's Blessing. See the below vote.
+- The exception is if the TMTRAINER comes from Eden's Blessing. See the below
+  vote.
 
 ### Are you allowed to skip the run if your character starts with a TMTRAINER that came from an Eden's Blessing? [by Toooschi]
 

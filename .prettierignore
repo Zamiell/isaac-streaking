@@ -3,8 +3,9 @@ dist
 
 # Package manager lock files
 package-lock.json
-bun.lock
+yarn.lock
 pnpm-lock.yaml
+bun.lock
 
 # Minified files
 *.min.js

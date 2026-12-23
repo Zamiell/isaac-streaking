@@ -1,0 +1,27 @@
+// This is the configuration file for Knip:
+// https://knip.dev/overview/configuration
+
+// @ts-check
+
+/** @type {import("knip").KnipConfig} */
+const config = {
+  eslint: {},
+
+  // @template-customization-start
+  ignoreBinaries: ["prettier"], // Provided by "complete-lint".
+  // @template-customization-end
+
+  ignoreDependencies: [
+    "complete-lint", // This is a linting meta-package.
+    "complete-tsconfig", // Provided by "complete-lint".
+    "eslint", // Provided by "complete-lint".
+    "eslint-config-complete", // Provided by "complete-lint".
+    "prettier", // Provided by "complete-lint".
+    "prettier-plugin-organize-imports", // Provided by "complete-lint".
+    "prettier-plugin-packagejson", // Provided by "complete-lint".
+  ],
+
+  prettier: {},
+};
+
+export default config;

@@ -70,8 +70,8 @@ function isVodUrl(value: string): boolean {
 
   const { hostname, protocol } = new URL(value);
   return (
-    protocol === "https:" &&
-    VOD_DOMAINS.some(
+    protocol === "https:"
+    && VOD_DOMAINS.some(
       (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
     )
   );
