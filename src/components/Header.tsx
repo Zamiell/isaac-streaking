@@ -1,11 +1,11 @@
 import { signIn, signOut } from "@/lib/actions";
 import { canModerate, getAuth, getUserIfAvailable } from "@/lib/auth";
-import { CATEGORIES } from "@/lib/categories";
 import { DISCORD_URL } from "@/lib/links";
 import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink } from "./ExternalLink";
 import { DiscordIcon, GitHubIcon } from "./Icons";
+import { LeaderboardsMenu } from "./LeaderboardsMenu";
 import { NavLink } from "./NavLink";
 
 export async function Header() {
@@ -29,11 +29,7 @@ export async function Header() {
         </Link>
 
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          {CATEGORIES.map(({ slug, character }) => (
-            <NavLink href={`/leaderboards/${slug}`} key={slug}>
-              {character}
-            </NavLink>
-          ))}
+          <LeaderboardsMenu />
           <NavLink href="/about">About</NavLink>
           {user !== undefined && (
             <>
