@@ -19,6 +19,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : { title: `${category.character} Leaderboard` };
 }
 
+/** Returns undefined if the database is not configured or not working. */
+async function getEntries(category: string) {
+  const db = getDB();
+  if (db === undefined) {
+    return undefined;
+  }
+
+  try {
+    return await getLeaderboard(db, category);
+  } catch (error) {
+    console.error("Failed to get the leaderboard:", error);
+    return undefined;
+  }
+}
+
 export default async function LeaderboardPage({ params }: Props) {
   const { category: slug } = await params;
   const category = getCategory(slug);
@@ -27,8 +42,7 @@ export default async function LeaderboardPage({ params }: Props) {
   }
 
   const user = await getUser();
-  const db = getDB();
-  const entries = db === undefined ? [] : await getLeaderboard(db, slug);
+  const entries = await getEntries(slug);
 
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -63,10 +77,10 @@ export default async function LeaderboardPage({ params }: Props) {
         )}
       </div>
 
-      {entries.length === 0 ? (
+      {entries === undefined || entries.length === 0 ? (
         <p className="rounded-lg bg-gray-50 px-6 py-12 text-center text-gray-700">
-          {db === undefined
-            ? "The leaderboard is currently under development."
+          {entries === undefined
+            ? "The leaderboard is not available right now."
             : "No streaks have been approved yet."}
         </p>
       ) : (
