@@ -22,10 +22,10 @@ export default function AboutPage() {
       <section className="prose prose-gray mb-12 max-w-none rounded-lg bg-gray-50 px-4 py-5 shadow sm:px-6">
         <h2>Intro</h2>
         <p>
-          The Binding of Isaac is a rogue-like, top-down shooter. The goal of
-          the game is to travel through 10 floors and defeat the boss. For the
-          best players, doing this is easy. But how many times can it be done in
-          a row?
+          The Binding of Isaac is a roguelike, top-down shooter. The goal of the
+          game is to travel through 10 floors and defeat the boss. For the best
+          players, doing this is easy. But how many times can it be done in a
+          row?
         </p>
       </section>
       <section className="prose prose-gray mb-12 max-w-none rounded-lg bg-gray-50 px-4 py-5 shadow sm:px-6">
@@ -52,14 +52,14 @@ export default function AboutPage() {
             <ExternalLink href="https://streamersplaybook.com/how-to-enable-vod-on-twitch/">
               enable VODs
             </ExternalLink>{" "}
-            so that administrators can review your runs after they are finished.
+            so that moderators can review your runs after they are finished.
           </li>
         </ul>
         <h3>Before the Run</h3>
         <ul>
           <li>Every run must be played on the "hard" difficulty.</li>
           <li>
-            Every run must be played on a fully-unlocked save file (i.e. Dead
+            Every run must be played on a fully unlocked save file (i.e. Dead
             God).
           </li>
           <li>
@@ -121,9 +121,9 @@ export default function AboutPage() {
           <li>
             You must start the run as the character from the category you are
             playing. If you accidentally start a run as a different character
-            from the streak you are working on, you are allowed to exit the game
-            and restore a previously backed up save file in order to preserve
-            the streak count.
+            from the one in the streak you are working on, you are allowed to
+            exit the game and restore a previously backed up save file in order
+            to preserve the streak count.
           </li>
           <li>
             You are allowed to change any value inside the "options.ini" and
@@ -219,8 +219,8 @@ export default function AboutPage() {
               </li>
               <li>
                 Sometimes, during a Mother run, no keys are available in
-                basement 1 and basement 2. In this case, you are allowed to open
-                the console to get one using the command of{" "}
+                Basement 1 and Basement 2. In this case, you are allowed to open
+                the console to get one using the command{" "}
                 <code>spawn 5.30.1</code> in order to open the door to Downpour
                 2. However, using the console is not allowed if a key was used
                 previously or was intentionally not picked up (such as a key

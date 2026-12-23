@@ -33,7 +33,7 @@ Install dependencies (which requires [Node.js](https://nodejs.org/) and
 bun install
 ```
 
-Open the project in [VSCode](https://code.visualstudio.com/):
+Open the project in [VS Code](https://code.visualstudio.com/):
 
 ```bash
 code .

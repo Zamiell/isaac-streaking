@@ -39,7 +39,7 @@ export function parseRuns(text: string): ParseResult {
 
     if (!SEED_REGEX.test(seed)) {
       return {
-        error: `${prefix} expected an 8 character seed followed by a VOD link.`,
+        error: `${prefix} expected an 8-character seed followed by a VOD link.`,
       };
     }
 
@@ -49,7 +49,7 @@ export function parseRuns(text: string): ParseResult {
 
     if (!isVodUrl(vodUrl)) {
       return {
-        error: `${prefix} the VOD must be an https link to Twitch or YouTube.`,
+        error: `${prefix} the VOD must be an HTTPS link to Twitch or YouTube.`,
       };
     }
 

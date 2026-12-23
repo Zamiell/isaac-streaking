@@ -104,7 +104,7 @@ export function canModerate(user: User): boolean {
   return user.isModerator === true && user.isBanned !== true;
 }
 
-/** For pages and actions that need a signed in user who has picked a username. */
+/** For pages and actions that need a signed-in user who has picked a username. */
 export async function requireUser() {
   const user = await getUser();
   const db = getDB();

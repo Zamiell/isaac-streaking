@@ -10,20 +10,20 @@ Rules are voted on in the
 
 ## Table of Contents
 
-1. [Gameplay Related Questions](#gameplay-related-questions)
-1. [Mod Related Questions](#mod-related-questions)
+1. [Gameplay-Related Questions](#gameplay-related-questions)
+1. [Mod-Related Questions](#mod-related-questions)
 1. [Other Questions](#other-questions)
 
 <br>
 
-## Gameplay Related Questions
+## Gameplay-Related Questions
 
 ### Are you allowed to use the in-game console to fix soft-locks such as being trapped in an Ultra Secret Room with no doors? [by slvn]
 
 - Yes.
 - 13 yes, 1 no.
 
-### Are you allowed to pause buffer after destroying a Restock Machine in order to get twice the intended amount of rerolls? [by Poilopopo]
+### Are you allowed to pause buffer after destroying a Restock Machine in order to get twice the intended number of rerolls? [by Poilopopo]
 
 - No.
 - 9 yes, 20 no.
@@ -33,7 +33,7 @@ Rules are voted on in the
 - No.
 - 12 yes, 22 no.
 
-### Are you allowed to kill Delirium as a way to continue the streak as a +0, even if you you did not kill your boss goal? [by Moucheron Quipet]
+### Are you allowed to kill Delirium as a way to continue the streak as a +0, even if you did not kill your boss goal? [by Moucheron Quipet]
 
 - No.
 - 10 yes, 10 no.
@@ -45,7 +45,7 @@ Rules are voted on in the
 
 <br>
 
-## Mod Related Questions
+## Mod-Related Questions
 
 ### Are you allowed to use sprite-replacement mods that make gameplay easier? [by ArutheArrow]
 
@@ -95,8 +95,8 @@ Rules are voted on in the
 
 - Yes.
 - 15 yes, 4 no.
-- The exception is if the TMTRAINER comes from Eden's Blessing. See the below
-  vote.
+- The exception is if the TMTRAINER comes from Eden's Blessing. See the vote
+  below.
 
 ### Are you allowed to skip the run if your character starts with a TMTRAINER that came from an Eden's Blessing? [by Toooschi]
 
@@ -104,7 +104,7 @@ Rules are voted on in the
 - 3 yes, 14 no.
 - This rule applies to all characters.
 
-### Are you allowed to modify values in the "option.ini" file? [by cutifire]
+### Are you allowed to modify values in the "options.ini" file? [by cutifire]
 
 - Yes.
 - 15 yes, 2 no.
