@@ -243,9 +243,9 @@ export default function AboutPage() {
           </li>
           <li>
             <ExternalLink href={SPREADSHEET_URL}>
-              The old Isaac Streaking Google spreadsheet
+              The Isaac Streaking Google spreadsheet
             </ExternalLink>{" "}
-            - This website was based on this resource.
+            - Maintained by the same moderators as this website.
           </li>
           <li>
             <ExternalLink href="https://github.com/Zamiell/isaac-save-installer/releases">
