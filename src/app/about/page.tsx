@@ -43,10 +43,23 @@ export default function AboutPage() {
           </li>
           <li>
             Every run must be streamed live on{" "}
-            <a href="https://www.twitch.tv">Twitch</a> or{" "}
-            <a href="https://www.youtube.com/">YouTube</a>. (For example,
-            showing video recordings of your run after the fact does not count.)
-            You must also{" "}
+            <a
+              href="https://www.twitch.tv"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Twitch
+            </a>{" "}
+            or{" "}
+            <a
+              href="https://www.youtube.com/"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              YouTube
+            </a>
+            . (For example, showing video recordings of your run after the fact
+            does not count.) You must also{" "}
             <a href="https://streamersplaybook.com/how-to-enable-vod-on-twitch/">
               enable VODs
             </a>{" "}
@@ -176,7 +189,11 @@ export default function AboutPage() {
             All runs should have the seeds visible on the screen, so that they
             can be replayed to verify if you are cheating. (We recommend using
             the{" "}
-            <a href="https://github.com/Rchardon/RebirthItemTracker">
+            <a
+              href="https://github.com/Rchardon/RebirthItemTracker"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
               Rebirth Item Tracker
             </a>{" "}
             for this purpose. Otherwise, you can pause at the beginning or at
@@ -242,7 +259,11 @@ export default function AboutPage() {
             </a>
           </li>
           <li>
-            <a href="https://docs.google.com/spreadsheets/d/1So2N0caOnTe7ctLg1OYEYg_8Eqc_ak03Vm4TXsgHG0c/edit#gid=2144039399">
+            <a
+              href="https://docs.google.com/spreadsheets/d/1So2N0caOnTe7ctLg1OYEYg_8Eqc_ak03Vm4TXsgHG0c/edit#gid=2144039399"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
               The old Isaac Streaking Google spreadsheet
             </a>{" "}
             - This website was based on this resource.
@@ -253,13 +274,25 @@ export default function AboutPage() {
             </a>
           </li>
           <li>
-            <a href="https://isaacrankings.com/">Isaac Rankings</a> - The most
-            skilled Isaac players in the world participate in live speedrunning
-            tournaments.
+            <a
+              href="https://isaacrankings.com/"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Isaac Rankings
+            </a>{" "}
+            - The most skilled Isaac players in the world participate in live
+            speedrunning tournaments.
           </li>
           <li>
-            <a href="https://isaacracing.net/">Racing+</a> - A racing mod and
-            platform to compete with others.
+            <a
+              href="https://isaacracing.net/"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Racing+
+            </a>{" "}
+            - A racing mod and platform to compete with others.
           </li>
         </ul>
       </section>

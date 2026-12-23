@@ -48,6 +48,8 @@ export async function Header() {
           <a
             className="flex items-center gap-2 text-gray-600 hover:text-indigo-800"
             href="https://discord.gg/GwhUeQjHTF"
+            rel="noopener noreferrer"
+            target="_blank"
           >
             <DiscordIcon className="size-6" />
             Discord
@@ -55,6 +57,8 @@ export async function Header() {
           <a
             className="flex items-center gap-2 text-gray-600 hover:text-indigo-800"
             href="https://github.com/Zamiell/isaac-streaking"
+            rel="noopener noreferrer"
+            target="_blank"
           >
             <GitHubIcon className="size-6" />
             GitHub
