@@ -46,14 +46,14 @@ export async function Header() {
 
         <div className="flex items-center gap-6 text-sm sm:ml-auto">
           <a
-            className="flex items-center gap-2 text-gray-600"
+            className="flex items-center gap-2 text-gray-600 hover:text-indigo-800"
             href="https://discord.gg/GwhUeQjHTF"
           >
             <DiscordIcon className="size-6" />
             Discord
           </a>
           <a
-            className="flex items-center gap-2 text-gray-600"
+            className="flex items-center gap-2 text-gray-600 hover:text-indigo-800"
             href="https://github.com/Zamiell/isaac-streaking"
           >
             <GitHubIcon className="size-6" />
