@@ -23,7 +23,7 @@
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
-        "complete-cli": "2.1.0",
+        "complete-cli": "2.1.1",
         "complete-lint": "^5.29.1",
         "complete-node": "20.0.0",
         "drizzle-kit": "^0.31.11",
@@ -766,7 +766,7 @@
 
     "comment-parser": ["comment-parser@1.4.11", "", {}, "sha512-bZMt5Mw4GgsMmnOZ5mHsHzyexC5JgzDbyMk5P0/RMqVPbK9sL+qOQyTGO95xCWQ8VhUzCbTdKkgcgGuofaVjuw=="],
 
-    "complete-cli": ["complete-cli@2.1.0", "", { "dependencies": { "@clack/prompts": "1.9.0", "chalk": "6.0.1", "clipanion": "4.0.0-rc.4", "complete-common": "3.1.0", "complete-node": "20.0.0", "jsonc-parser": "3.3.1", "source-map-support": "0.5.21", "yaml": "2.9.1" }, "bin": { "complete-cli": "dist/src/main.js" } }, "sha512-ZOqoggufow3EYJkGwqrsRgF1tyWIvqygfce/iDrhSHPTn4pGXL1XzOnMcX/T51t209Q/oERcR5Ynmp9c4OmsAA=="],
+    "complete-cli": ["complete-cli@2.1.1", "", { "dependencies": { "@clack/prompts": "1.9.0", "chalk": "6.0.1", "clipanion": "4.0.0-rc.4", "complete-common": "3.1.0", "complete-node": "20.0.0", "jsonc-parser": "3.3.1", "source-map-support": "0.5.21", "yaml": "2.9.1" }, "bin": { "complete-cli": "dist/src/main.js" } }, "sha512-QnVfzQ3i9+zw27G77hHGouRJDhfU3AfREUntzljyY/cpLlIzNz8SV9DP2jP8YyzvzuaQZcvpG6ikAAD62Mke6w=="],
 
     "complete-common": ["complete-common@3.1.0", "", {}, "sha512-Wbvij7NYRTWMBy3CluHIl47AARV0rlD/p6odXvav0Lg2CxnZMNMgvcjZvctb30PLMSVB+WEzXP8fQ9kic4lYpw=="],
 
