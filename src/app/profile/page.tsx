@@ -27,7 +27,7 @@ export default async function ProfilePage() {
       {submissions.length === 0 ? (
         <p className="text-gray-700">
           You have not submitted anything yet.{" "}
-          <Link href="/submit">Submit your wins</Link>
+          <Link href="/submit">Submit your wins</Link>.
         </p>
       ) : (
         <ul className="divide-y divide-gray-200">
