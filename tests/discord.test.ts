@@ -5,7 +5,7 @@ const WEBHOOK_URL = "https://discord.com/api/webhooks/1/token";
 const SUBMISSION = {
   category: "eden",
   endsStreak: true,
-  numRuns: 3,
+  length: 3,
   username: "Old_Player",
 } as const;
 

@@ -22,21 +22,19 @@ export function formatTimeAgo(date: Date, now: Date = new Date()): string {
     : relativeTimeFormat.format(-Math.floor(hours / 24), "day");
 }
 
-/** For example: "3 wins, streak over" */
+export function formatWins(length: number): string {
+  return `${length} ${length === 1 ? "win" : "wins"}`;
+}
+
+/** For example: "12 wins (up from 9), streak over" */
 export function formatSubmission(
-  numRuns: number,
+  length: number,
   endsStreak: boolean,
-  importedLength: number | null = null,
+  previousLength: number | null = null,
 ): string {
-  const parts = [`${numRuns} ${numRuns === 1 ? "win" : "wins"}`];
-
-  if (importedLength !== null) {
-    parts.push(`continuing a streak of ${importedLength} from the spreadsheet`);
-  }
-
-  if (endsStreak) {
-    parts.push("streak over");
-  }
-
-  return parts.join(", ");
+  const wins =
+    previousLength === null || previousLength === length
+      ? formatWins(length)
+      : `${formatWins(length)} (up from ${previousLength})`;
+  return endsStreak ? `${wins}, streak over` : wins;
 }

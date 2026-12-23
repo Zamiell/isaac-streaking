@@ -8,7 +8,6 @@ import { requireModerator } from "@/lib/auth";
 import { getCategory } from "@/lib/categories";
 import { formatDate, formatSubmission, formatTimeAgo } from "@/lib/format";
 import { getLinkedPlayers, getUnlinkedPlayers } from "@/lib/importedStreaks";
-import { formatSeed } from "@/lib/runs";
 import { getApprovedStreaks, getPendingSubmissions } from "@/lib/submissions";
 import type { Metadata } from "next";
 
@@ -33,9 +32,9 @@ export default async function ReviewPage() {
             </h2>
             <p className="text-faded">
               {formatSubmission(
-                submission.runs.length,
+                submission.length,
                 submission.endsStreak,
-                submission.importedLength,
+                submission.previousLength,
               )}
               , submitted on {formatDate(submission.createdAt)}
             </p>
@@ -70,20 +69,44 @@ export default async function ReviewPage() {
                   />
                 )}
             </div>
-            <ol className="mt-4 max-h-96 list-decimal space-y-1 overflow-y-auto pl-10">
-              {submission.runs.map((run) => (
-                <li key={run.id}>
-                  <span className="mr-3 font-mono">{formatSeed(run.seed)}</span>
-                  <a
-                    className="break-all"
-                    href={run.vodUrl}
-                    rel="nofollow noreferrer"
-                  >
-                    {run.vodUrl}
-                  </a>
-                </li>
-              ))}
-            </ol>
+            <dl className="mt-4 space-y-1">
+              {submission.channelUrl !== null && (
+                <div>
+                  <dt className="inline font-medium">Channel: </dt>
+                  <dd className="inline">
+                    <a
+                      className="wrap-anywhere"
+                      href={submission.channelUrl}
+                      rel="nofollow noreferrer"
+                    >
+                      {submission.channelUrl}
+                    </a>
+                  </dd>
+                </div>
+              )}
+              {submission.clipUrl !== null && (
+                <div>
+                  <dt className="inline font-medium">Clip: </dt>
+                  <dd className="inline">
+                    <a
+                      className="wrap-anywhere"
+                      href={submission.clipUrl}
+                      rel="nofollow noreferrer"
+                    >
+                      {submission.clipUrl}
+                    </a>
+                  </dd>
+                </div>
+              )}
+              {submission.comment !== null && (
+                <div>
+                  <dt className="inline font-medium">Comment: </dt>
+                  <dd className="inline wrap-anywhere whitespace-pre-line">
+                    {submission.comment}
+                  </dd>
+                </div>
+              )}
+            </dl>
             {submission.userId === user.id ? (
               <p className="mt-4">
                 Another moderator has to review your submission.
@@ -112,11 +135,7 @@ export default async function ReviewPage() {
                   {streak.username}, {getCategory(streak.category).name}
                 </p>
                 <p className="text-faded">
-                  {formatSubmission(
-                    streak.numRuns,
-                    !streak.isAlive,
-                    streak.importedLength,
-                  )}
+                  {formatSubmission(streak.length, !streak.isAlive)}
                 </p>
                 {streak.userId !== user.id && (
                   <details className="mt-1">
@@ -137,8 +156,8 @@ export default async function ReviewPage() {
         <p className="mb-6">
           Before you link a player, check that they own the channel. For
           example, their Discord profile can show a verified Twitch or YouTube
-          account. If their streak was alive or on pause, their new wins are
-          added to it.
+          account. If their streak was alive or on pause, their next submission
+          continues it.
         </p>
         <LinkPlayerForm players={unlinkedPlayers} />
         <ul className="mt-6 divide-y divide-crease">

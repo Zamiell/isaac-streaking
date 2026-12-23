@@ -1,25 +1,35 @@
 import type { Database } from "@/db";
-import { importedStreak, run, streak, submission, user } from "@/db/schema";
+import { importedStreak, streak, submission, user } from "@/db/schema";
 import {
   and,
   asc,
-  count,
   desc,
   eq,
   inArray,
+  isNotNull,
   isNull,
   max,
-  ne,
+  sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CategorySlug } from "./categories";
 import { isUniqueViolation } from "./errors";
-import type { RunInput } from "./runs";
+import { formatWins } from "./format";
+import type { SubmissionInput } from "./submissionInput";
 
 const PENDING_ERROR =
   "You already have a submission waiting for review in this category.";
 const ALREADY_REVIEWED_ERROR =
   "This submission was already reviewed or withdrawn.";
+
+/**
+ * The length of a streak before any pending submission, or null if there is nothing yet. This needs
+ * a query that has the streak and imported streak tables.
+ */
+const approvedLength = sql<number | null>`greatest(
+  (select max(approved.length) from ${submission} approved where approved."streakId" = ${streak.id} and approved.status = 'approved'),
+  ${importedStreak.length}
+)`;
 
 function getInserted<T>(row: T | undefined): T {
   if (row === undefined) {
@@ -30,15 +40,14 @@ function getInserted<T>(row: T | undefined): T {
 }
 
 /**
- * Adds wins to the player's current streak in the category, or starts a new one. Returns an error
+ * Updates the player's current streak in the category, or starts a new one. Returns an error
  * message if it did not work.
  */
-export async function submitRuns(
+export async function submitStreak(
   db: Database,
   userId: string,
   category: CategorySlug,
-  runs: readonly RunInput[],
-  endsStreak: boolean,
+  input: SubmissionInput,
 ): Promise<string | undefined> {
   try {
     return await db.transaction(async (tx) => {
@@ -57,40 +66,6 @@ export async function submitRuns(
         )
         .for("update");
 
-      const previousRuns =
-        existing === undefined
-          ? []
-          : await tx
-              .select({
-                seed: run.seed,
-                status: submission.status,
-              })
-              .from(run)
-              .innerJoin(submission, eq(submission.id, run.submissionId))
-              .where(
-                and(
-                  eq(submission.streakId, existing.id),
-                  ne(submission.status, "rejected"),
-                ),
-              );
-
-      if (previousRuns.some(({ status }) => status === "pending")) {
-        return PENDING_ERROR;
-      }
-
-      const hasWins =
-        previousRuns.length > 0
-        || (existing !== undefined && existing.importedStreakId !== null);
-      if (runs.length === 0 && (!endsStreak || !hasWins)) {
-        return "You must submit at least one run.";
-      }
-
-      const previousSeeds = new Set(previousRuns.map(({ seed }) => seed));
-      const duplicate = runs.find(({ seed }) => previousSeeds.has(seed));
-      if (duplicate !== undefined) {
-        return `The seed ${duplicate.seed} is already part of this streak.`;
-      }
-
       let streakId = existing?.id;
       if (streakId === undefined) {
         const [created] = await tx
@@ -101,38 +76,66 @@ export async function submitRuns(
           })
           .returning({ id: streak.id });
         streakId = getInserted(created).id;
+      } else {
+        const [previous] = await tx
+          .select({ length: approvedLength })
+          .from(streak)
+          .leftJoin(
+            importedStreak,
+            eq(importedStreak.id, streak.importedStreakId),
+          )
+          .where(eq(streak.id, streakId));
+        const previousLength = previous?.length ?? 0;
+
+        if (input.length < previousLength) {
+          return `Your current streak in this category already has ${formatWins(previousLength)}. If it is over, submit that first.`;
+        }
+
+        if (input.length === previousLength && !input.endsStreak) {
+          return `Your current streak in this category is already listed with ${formatWins(previousLength)}.`;
+        }
       }
 
-      const [createdSubmission] = await tx
-        .insert(submission)
-        .values({
-          endsStreak,
-          streakId,
-        })
-        .returning({ id: submission.id });
-      const { id: submissionId } = getInserted(createdSubmission);
-
-      if (runs.length > 0) {
-        await tx.insert(run).values(
-          runs.map(({ seed, vodUrl }, i) => ({
-            position: i + 1,
-            seed,
-            submissionId,
-            vodUrl,
-          })),
-        );
-      }
+      await tx.insert(submission).values({
+        ...input,
+        streakId,
+      });
 
       return undefined;
     });
   } catch (error) {
-    // The unique indexes catch two submissions that are sent at the same time.
+    // The unique indexes only allow one pending submission, even if two are sent at the same time.
     if (isUniqueViolation(error)) {
       return PENDING_ERROR;
     }
 
     throw error;
   }
+}
+
+/** The channel that the player used last, so that they do not have to enter it every time. */
+export async function getChannelUrl(
+  db: Database,
+  userId: string,
+): Promise<string | undefined> {
+  const [latest] = await db
+    .select({ channelUrl: submission.channelUrl })
+    .from(submission)
+    .innerJoin(streak, eq(streak.id, submission.streakId))
+    .where(and(eq(streak.userId, userId), isNotNull(submission.channelUrl)))
+    .orderBy(desc(submission.id))
+    .limit(1);
+
+  if (latest !== undefined) {
+    return latest.channelUrl ?? undefined;
+  }
+
+  const [imported] = await db
+    .select({ profileUrl: importedStreak.profileUrl })
+    .from(importedStreak)
+    .where(eq(importedStreak.userId, userId))
+    .limit(1);
+  return imported?.profileUrl;
 }
 
 /**
@@ -164,7 +167,7 @@ type ClaimResult =
   | {
       readonly category: CategorySlug;
       readonly endsStreak: boolean;
-      readonly numRuns: number;
+      readonly length: number;
       readonly username: string | null;
       readonly error?: undefined;
     }
@@ -186,6 +189,7 @@ export async function claimSubmission(
         category: streak.category,
         claimerId: submission.claimerId,
         endsStreak: submission.endsStreak,
+        length: submission.length,
         userId: streak.userId,
         username: user.username,
       })
@@ -224,7 +228,7 @@ export async function claimSubmission(
     return {
       category: found.category,
       endsStreak: found.endsStreak,
-      numRuns: await tx.$count(run, eq(run.submissionId, submissionId)),
+      length: found.length,
       username: found.username,
     };
   });
@@ -373,16 +377,14 @@ export async function getApprovedStreaks(db: Database) {
     .select({
       category: streak.category,
       id: streak.id,
-      importedLength: importedStreak.length,
       isAlive: streak.isAlive,
-      numRuns: count(run.id),
+      length: sql<number>`greatest(max(${submission.length}), ${importedStreak.length})`,
       userId: streak.userId,
       username: user.username,
     })
     .from(streak)
     .innerJoin(user, eq(user.id, streak.userId))
     .innerJoin(submission, eq(submission.streakId, streak.id))
-    .leftJoin(run, eq(run.submissionId, submission.id))
     .leftJoin(importedStreak, eq(importedStreak.id, streak.importedStreakId))
     .where(and(eq(submission.status, "approved"), isNull(streak.revokedAt)))
     .groupBy(streak.id, user.username, importedStreak.length)
@@ -392,16 +394,20 @@ export async function getApprovedStreaks(db: Database) {
 /** Oldest first. */
 export async function getPendingSubmissions(db: Database) {
   const claimer = alias(user, "claimer");
-  const submissions = await db
+  return await db
     .select({
       category: streak.category,
+      channelUrl: submission.channelUrl,
       claimedAt: submission.claimedAt,
       claimerId: submission.claimerId,
       claimerUsername: claimer.username,
+      clipUrl: submission.clipUrl,
+      comment: submission.comment,
       createdAt: submission.createdAt,
       endsStreak: submission.endsStreak,
       id: submission.id,
-      importedLength: importedStreak.length,
+      length: submission.length,
+      previousLength: approvedLength,
       userId: streak.userId,
       username: user.username,
     })
@@ -413,22 +419,6 @@ export async function getPendingSubmissions(db: Database) {
     .where(and(eq(submission.status, "pending"), eq(user.isBanned, false)))
     .orderBy(asc(submission.id))
     .limit(20);
-
-  const runs = await db
-    .select()
-    .from(run)
-    .where(
-      inArray(
-        run.submissionId,
-        submissions.map(({ id }) => id),
-      ),
-    )
-    .orderBy(asc(run.position));
-
-  return submissions.map((row) => ({
-    ...row,
-    runs: runs.filter(({ submissionId }) => submissionId === row.id),
-  }));
 }
 
 /** Newest first. */
@@ -439,7 +429,7 @@ export async function getUserSubmissions(db: Database, userId: string) {
       createdAt: submission.createdAt,
       endsStreak: submission.endsStreak,
       id: submission.id,
-      numRuns: count(run.id),
+      length: submission.length,
       reviewNote: submission.reviewNote,
       revokedAt: streak.revokedAt,
       revokeNote: streak.revokeNote,
@@ -447,9 +437,7 @@ export async function getUserSubmissions(db: Database, userId: string) {
     })
     .from(submission)
     .innerJoin(streak, eq(streak.id, submission.streakId))
-    .leftJoin(run, eq(run.submissionId, submission.id))
     .where(eq(streak.userId, userId))
-    .groupBy(submission.id, streak.id)
     .orderBy(desc(submission.id))
     .limit(50);
 }

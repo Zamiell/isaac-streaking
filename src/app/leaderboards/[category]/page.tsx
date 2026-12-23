@@ -165,11 +165,11 @@ export default async function LeaderboardPage({ params }: Props) {
           </table>
         )}
 
-        {entries?.some(({ profileUrl }) => profileUrl !== null) === true && (
+        {entries?.some(({ isImported }) => isImported) === true && (
           <p className="mt-6 text-faded sm:px-3">
-            Players with a linked name are from{" "}
-            <ExternalLink href={SPREADSHEET_URL}>the spreadsheet</ExternalLink>.
-            Their status might be out of date.
+            Some of these streaks are from{" "}
+            <ExternalLink href={SPREADSHEET_URL}>the spreadsheet</ExternalLink>,
+            so their status might be out of date.
           </p>
         )}
       </div>

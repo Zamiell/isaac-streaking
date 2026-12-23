@@ -123,7 +123,7 @@ export const streak = pgTable(
 
     isAlive: boolean().notNull().default(true),
 
-    /** If set, this streak started in the spreadsheet, so its length is added to the runs. */
+    /** If set, this streak started in the spreadsheet. */
     importedStreakId: integer()
       .unique()
       .references((): AnyPgColumn => importedStreak.id, {
@@ -151,7 +151,7 @@ export const submissionStatus = pgEnum("submission_status", [
   "rejected",
 ]);
 
-/** A batch of consecutive wins that a player adds to a streak. */
+/** An update that a player sends about their streak. */
 export const submission = pgTable(
   "submission",
   {
@@ -161,9 +161,18 @@ export const submission = pgTable(
       .references(() => streak.id, { onDelete: "cascade" }),
     status: submissionStatus().notNull().default("pending"),
 
-    /** Whether the player lost the run that came after this batch. */
+    /** The total amount of wins in the streak so far, including any part from the spreadsheet. */
+    length: integer().notNull().default(0),
+
+    /** Whether the player lost the run that came after these wins. */
     endsStreak: boolean().notNull(),
 
+    /** The Twitch or YouTube channel of the player. Only null for old submissions. */
+    channelUrl: text(),
+
+    /** Shows how the streak ended. */
+    clipUrl: text(),
+    comment: text(),
     createdAt,
 
     /** The moderator who said that they are reviewing this. It does not stop other moderators. */
@@ -181,7 +190,10 @@ export const submission = pgTable(
   ],
 ).enableRLS();
 
-/** A single win. */
+/**
+ * A single win. This is only a record of old submissions, since players used to have to list every
+ * win.
+ */
 export const run = pgTable(
   "run",
   {

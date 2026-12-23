@@ -27,7 +27,7 @@ export default async function ProfilePage() {
       {submissions.length === 0 ? (
         <p>
           You have not submitted anything yet.{" "}
-          <Link href="/submit">Submit your wins</Link>.
+          <Link href="/submit">Submit your streak</Link>.
         </p>
       ) : (
         <ul className="divide-y divide-crease">
@@ -41,7 +41,7 @@ export default async function ProfilePage() {
               <li className="py-4" key={submission.id}>
                 <p className="font-medium">
                   {getCategory(submission.category).name}:{" "}
-                  {formatSubmission(submission.numRuns, submission.endsStreak)}
+                  {formatSubmission(submission.length, submission.endsStreak)}
                 </p>
                 <p className="text-faded">
                   {isRevoked

@@ -1,6 +1,6 @@
 import type { Database } from "@/db";
 import type { importedStreakStatus } from "@/db/schema";
-import { importedStreak, run, streak, submission, user } from "@/db/schema";
+import { importedStreak, streak, submission, user } from "@/db/schema";
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import type { CategorySlug } from "./categories";
@@ -11,10 +11,10 @@ type StreakStatus = (typeof importedStreakStatus.enumValues)[number];
 
 interface LeaderboardEntry {
   readonly id: string;
+  readonly isImported: boolean;
   readonly length: number;
   readonly name: string;
 
-  /** Only exists for imported streaks. */
   readonly profileUrl: string | null;
   readonly rank: number;
   readonly status: StreakStatus;
@@ -22,7 +22,8 @@ interface LeaderboardEntry {
 }
 
 /**
- * Only approved runs and imported streaks count. Players are listed once, with their best streak.
+ * Only approved submissions and imported streaks count. Players are listed once, with their best
+ * streak.
  */
 export async function getLeaderboard(
   db: Database,
@@ -31,28 +32,32 @@ export async function getLeaderboard(
   const submittedStreaks = db
     .select({
       id: sql<string>`'streak-' || ${streak.id}`.as("id"),
+      isImported: sql<boolean>`false`.as("is_imported"),
       length:
-        sql<number>`(count(${run.id}) + coalesce(${importedStreak.length}, 0))::integer`.as(
+        sql<number>`greatest(max(${submission.length}), ${importedStreak.length})`.as(
           "length",
         ),
       name: sql<string>`coalesce(${user.username}, 'Unknown')`.as("name"),
       player: sql<string>`${streak.userId}`.as("player"),
-      profileUrl: sql<string | null>`null::text`.as("profile_url"),
+      profileUrl: sql<
+        string | null
+      >`(array_agg(${submission.channelUrl} order by ${submission.id} desc))[1]`.as(
+        "profile_url",
+      ),
       status:
         sql<StreakStatus>`case when ${streak.isAlive} then 'alive' else 'dead' end`.as(
           "status",
         ),
-      // The VOD of the most recent win.
+      // The most recent clip.
       videoUrl: sql<
         string | null
-      >`(array_agg(${run.vodUrl} order by ${submission.id} desc, ${run.position} desc))[1]`.as(
+      >`(array_agg(${submission.clipUrl} order by ${submission.id} desc) filter (where ${submission.clipUrl} is not null))[1]`.as(
         "video_url",
       ),
     })
     .from(streak)
     .innerJoin(user, eq(user.id, streak.userId))
     .innerJoin(submission, eq(submission.streakId, streak.id))
-    .innerJoin(run, eq(run.submissionId, submission.id))
     .leftJoin(importedStreak, eq(importedStreak.id, streak.importedStreakId))
     .where(
       and(
@@ -67,6 +72,7 @@ export async function getLeaderboard(
   const importedStreaks = db
     .select({
       id: sql<string>`'imported-' || ${importedStreak.id}`.as("id"),
+      isImported: sql<boolean>`true`.as("is_imported"),
       length: sql<number>`${importedStreak.length}`.as("length"),
       name: sql<string>`coalesce(${user.username}, ${importedStreak.playerName})`.as(
         "name",
@@ -104,10 +110,11 @@ export async function getLeaderboard(
   const rankedStreaks = db
     .select({
       id: allStreaks.id,
+      isImported: allStreaks.isImported,
       length: allStreaks.length,
       name: allStreaks.name,
       place:
-        sql<number>`row_number() over (partition by ${allStreaks.player} order by ${allStreaks.length} desc, ${allStreaks.status}, ${allStreaks.id})`.as(
+        sql<number>`row_number() over (partition by ${allStreaks.player} order by ${allStreaks.length} desc, ${allStreaks.status}, ${allStreaks.isImported}, ${allStreaks.id})`.as(
           "place",
         ),
       profileUrl: allStreaks.profileUrl,
@@ -120,6 +127,7 @@ export async function getLeaderboard(
   return await db
     .select({
       id: rankedStreaks.id,
+      isImported: rankedStreaks.isImported,
       length: rankedStreaks.length,
       name: rankedStreaks.name,
       profileUrl: rankedStreaks.profileUrl,

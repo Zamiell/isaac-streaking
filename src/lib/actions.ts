@@ -10,13 +10,13 @@ import { getAuth, getUser, requireModerator, requireUser } from "./auth";
 import { CATEGORIES } from "./categories";
 import { notifyClaim, notifySubmission } from "./discord";
 import { linkPlayer, unlinkPlayer } from "./importedStreaks";
-import { parseRuns } from "./runs";
+import { parseSubmission } from "./submissionInput";
 import {
   claimSubmission,
   releaseSubmission,
   reviewSubmission,
   revokeStreak,
-  submitRuns,
+  submitStreak,
   withdrawSubmission,
 } from "./submissions";
 import { setUsername } from "./users";
@@ -32,8 +32,11 @@ const usernameSchema = z.object({ username: z.string() });
 
 const submitSchema = z.object({
   category: z.enum(CATEGORIES.map(({ slug }) => slug)),
-  endsStreak: z.literal("on").optional(),
-  runs: z.string(),
+  channelUrl: z.string().max(200),
+  clipUrl: z.string().max(200),
+  comment: z.string().max(500),
+  length: z.string(),
+  status: z.enum(["alive", "over"]),
 });
 
 const linkSchema = z.object({
@@ -114,29 +117,16 @@ export async function submit(
     return { error: "You are banned from submitting streaks." };
   }
 
-  const input = submitSchema.parse(Object.fromEntries(formData));
-  const values = {
-    category: input.category,
-    endsStreak: input.endsStreak ?? "",
-    runs: input.runs,
-  };
-
-  const parsed = parseRuns(input.runs);
-  if (parsed.error !== undefined) {
+  const values = submitSchema.parse(Object.fromEntries(formData));
+  const { error: parseError, input } = parseSubmission(values);
+  if (parseError !== undefined) {
     return {
-      error: parsed.error,
+      error: parseError,
       values,
     };
   }
 
-  const endsStreak = input.endsStreak === "on";
-  const error = await submitRuns(
-    db,
-    user.id,
-    input.category,
-    parsed.runs,
-    endsStreak,
-  );
+  const error = await submitStreak(db, user.id, values.category, input);
   if (error !== undefined) {
     return {
       error,
@@ -147,9 +137,9 @@ export async function submit(
   // This runs after the response, so that the player does not have to wait for Discord.
   after(async () => {
     await notifySubmission({
-      category: input.category,
-      endsStreak,
-      numRuns: parsed.runs.length,
+      category: values.category,
+      endsStreak: input.endsStreak,
+      length: input.length,
       username,
     });
   });
@@ -191,7 +181,7 @@ export async function claim(
     await notifyClaim(username, {
       category: result.category,
       endsStreak: result.endsStreak,
-      numRuns: result.numRuns,
+      length: result.length,
       username: result.username ?? "Unknown",
     });
   });

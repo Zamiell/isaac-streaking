@@ -5,10 +5,16 @@ import { CATEGORIES } from "@/lib/categories";
 import { useActionState } from "react";
 import { FormError } from "./FormError";
 
-export function SubmitForm() {
+interface Props {
+  /** The channel that the player used last time. */
+  readonly channelUrl: string | undefined;
+}
+
+export function SubmitForm({ channelUrl }: Props) {
   const [state, action, isPending] = useActionState(submit, {});
   const { values } = state;
 
+  // Without the keys, React resets the "select" elements to the first option after an action.
   return (
     <form action={action} className="space-y-6">
       <label className="block font-medium">
@@ -16,8 +22,7 @@ export function SubmitForm() {
         <select
           className="field"
           defaultValue={values?.["category"]}
-          // Without the key, React resets the element to the first option after an action.
-          key={values?.["category"]}
+          key={`category-${values?.["category"]}`}
           name="category"
         >
           {CATEGORIES.map(({ slug, name }) => (
@@ -28,31 +33,76 @@ export function SubmitForm() {
         </select>
       </label>
 
+      <label className="block font-medium">
+        Link to your Twitch or YouTube channel
+        <input
+          className="field"
+          defaultValue={values?.["channelUrl"] ?? channelUrl}
+          maxLength={200}
+          name="channelUrl"
+          placeholder="https://www.twitch.tv/your_name"
+          required
+        />
+      </label>
+
       <div>
-        <label className="block font-medium" htmlFor="runs">
-          Wins
+        <label className="block font-medium" htmlFor="length">
+          Wins in your streak
         </label>
-        <p className="text-faded" id="runs-help">
-          One win per line, oldest first: the seed, then the link to the VOD.
+        <p className="text-faded" id="length-help">
+          The total for the whole streak, not only the new wins.
         </p>
-        <textarea
-          aria-describedby="runs-help"
-          className="field font-mono text-sm"
-          defaultValue={values?.["runs"]}
-          id="runs"
-          name="runs"
-          placeholder="ABCD EFGH https://www.twitch.tv/videos/123456789?t=1h2m3s"
-          rows={10}
+        <input
+          aria-describedby="length-help"
+          className="field"
+          defaultValue={values?.["length"]}
+          id="length"
+          inputMode="numeric"
+          name="length"
+          required
         />
       </div>
 
-      <label className="flex items-center gap-2 font-medium">
+      <label className="block font-medium">
+        Status
+        <select
+          className="field"
+          defaultValue={values?.["status"]}
+          key={`status-${values?.["status"]}`}
+          name="status"
+        >
+          <option value="alive">Alive</option>
+          <option value="over">Over</option>
+        </select>
+      </label>
+
+      <div>
+        <label className="block font-medium" htmlFor="clipUrl">
+          Link to a clip
+        </label>
+        <p className="text-faded" id="clip-help">
+          Required if the streak is over, to show how it ended.
+        </p>
         <input
-          defaultChecked={values?.["endsStreak"] === "on"}
-          name="endsStreak"
-          type="checkbox"
+          aria-describedby="clip-help"
+          className="field"
+          defaultValue={values?.["clipUrl"]}
+          id="clipUrl"
+          maxLength={200}
+          name="clipUrl"
+          placeholder="https://clips.twitch.tv/..."
         />
-        I lost the run after these, so this streak is over.
+      </div>
+
+      <label className="block font-medium">
+        Comment (optional)
+        <textarea
+          className="field"
+          defaultValue={values?.["comment"]}
+          maxLength={500}
+          name="comment"
+          rows={3}
+        />
       </label>
 
       <FormError error={state.error} />

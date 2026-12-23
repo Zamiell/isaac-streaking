@@ -10,12 +10,13 @@ import { getLeaderboard } from "@/lib/leaderboard";
 import {
   claimSubmission,
   getApprovedStreaks,
+  getChannelUrl,
   getPendingSubmissions,
   getUserSubmissions,
   releaseSubmission,
   reviewSubmission,
   revokeStreak,
-  submitRuns,
+  submitStreak,
   withdrawSubmission,
 } from "@/lib/submissions";
 import { setUsername } from "@/lib/users";
@@ -33,21 +34,17 @@ const MODERATOR = "moderator";
 const CATEGORY = "eden";
 const ACCENTED_ALICE = `${String.fromCodePoint(0xc0)}lice`;
 
-const seedCounter = { value: 10_000_000 };
+const CHANNEL_URL = "https://www.twitch.tv/alice";
+const CLIP_URL = "https://clips.twitch.tv/Rip";
 
-function makeRuns(num: number) {
-  return Array.from({ length: num }, () => {
-    seedCounter.value++;
-    const seed = String(seedCounter.value);
-    return {
-      seed,
-      vodUrl: `https://www.twitch.tv/videos/${seed}`,
-    };
+async function submit(userId: string, length: number, endsStreak = false) {
+  return await submitStreak(db, userId, CATEGORY, {
+    channelUrl: CHANNEL_URL,
+    clipUrl: endsStreak ? CLIP_URL : null,
+    comment: null,
+    endsStreak,
+    length,
   });
-}
-
-async function submit(userId: string, numRuns: number, endsStreak = false) {
-  return await submitRuns(db, userId, CATEGORY, makeRuns(numRuns), endsStreak);
 }
 
 async function reviewAll(isApproved = true) {
@@ -92,40 +89,42 @@ afterAll(async () => {
 });
 
 describe("streaks", () => {
-  it("only counts approved runs", async () => {
+  it("only counts approved submissions", async () => {
     expect(await submit("alice", 3)).toBeUndefined();
     expect(await getRows()).toEqual([]);
 
     await reviewAll();
     expect(await getRows()).toEqual([[1, "alice", 3, true]]);
 
-    await submit("alice", 2);
+    await submit("alice", 5);
     await reviewAll(false);
     expect(await getRows()).toEqual([[1, "alice", 3, true]]);
   });
 
-  it("extends the current streak and shows the latest VOD", async () => {
+  it("updates the current streak and shows the channel and clip", async () => {
     await submit("alice", 3);
     await reviewAll();
-    const runs = makeRuns(2);
-    await submitRuns(db, "alice", CATEGORY, runs, false);
+    await submit("alice", 5, true);
     await reviewAll();
 
-    expect(await getRows()).toEqual([[1, "alice", 5, true]]);
+    expect(await getRows()).toEqual([[1, "alice", 5, false]]);
     const [entry] = await getLeaderboard(db, CATEGORY);
-    expect(entry?.videoUrl).toBe(runs[1]?.vodUrl);
+    expect(entry).toMatchObject({
+      profileUrl: CHANNEL_URL,
+      videoUrl: CLIP_URL,
+    });
   });
 
   it("starts a new streak after a loss and keeps the best one", async () => {
     await submit("alice", 4);
     await reviewAll();
-    expect(await submit("alice", 0, true)).toBeUndefined();
+    expect(await submit("alice", 4, true)).toBeUndefined();
     await reviewAll();
     await submit("alice", 2);
     await reviewAll();
     expect(await getRows()).toEqual([[1, "alice", 4, false]]);
 
-    await submit("alice", 3);
+    await submit("alice", 5);
     await reviewAll();
     expect(await getRows()).toEqual([[1, "alice", 5, true]]);
   });
@@ -209,25 +208,41 @@ describe("streaks", () => {
   });
 
   it("rejects bad submissions", async () => {
-    expect(await submit("alice", 0)).toContain("at least one run");
-    expect(await submit("alice", 0, true)).toContain("at least one run");
-
-    const runs = makeRuns(1);
-    await submitRuns(db, "alice", CATEGORY, runs, false);
-    expect(await submit("alice", 1)).toContain("waiting for review");
+    await submit("alice", 3);
+    expect(await submit("alice", 4)).toContain("waiting for review");
     await reviewAll();
-    expect(await submitRuns(db, "alice", CATEGORY, runs, false)).toContain(
-      "already part of this streak",
-    );
+    expect(await submit("alice", 2)).toContain("already has 3 wins");
+    expect(await submit("alice", 2, true)).toContain("already has 3 wins");
+    expect(await submit("alice", 3)).toContain("already listed with 3 wins");
+    expect(await submit("alice", 3, true)).toBeUndefined();
   });
 
-  it("allows runs to be resubmitted after a rejection", async () => {
-    const runs = makeRuns(1);
-    await submitRuns(db, "alice", CATEGORY, runs, false);
+  it("shows moderators what the streak was before", async () => {
+    await submit("alice", 3);
+    const [first] = await getPendingSubmissions(db);
+    expect(first?.previousLength).toBeNull();
+    await reviewAll();
+    await submit("alice", 90);
     await reviewAll(false);
-    expect(
-      await submitRuns(db, "alice", CATEGORY, runs, false),
-    ).toBeUndefined();
+    await submit("alice", 5);
+    const [second] = await getPendingSubmissions(db);
+    expect(second).toMatchObject({
+      length: 5,
+      previousLength: 3,
+    });
+  });
+
+  it("remembers the channel", async () => {
+    expect(await getChannelUrl(db, "alice")).toBeUndefined();
+    await submit("alice", 1);
+    expect(await getChannelUrl(db, "alice")).toBe(CHANNEL_URL);
+    expect(await getChannelUrl(db, "bob")).toBeUndefined();
+  });
+
+  it("allows the same total after a rejection", async () => {
+    await submit("alice", 1);
+    await reviewAll(false);
+    expect(await submit("alice", 1)).toBeUndefined();
 
     const submissions = await getUserSubmissions(db, "alice");
     expect(
@@ -268,7 +283,7 @@ describe("streaks", () => {
     expect(await claimSubmission(db, MODERATOR, id, false)).toEqual({
       category: CATEGORY,
       endsStreak: false,
-      numRuns: 2,
+      length: 2,
       username: "alice",
     });
     expect(await getClaimer()).toBe(MODERATOR);
@@ -292,12 +307,12 @@ describe("streaks", () => {
   it("revokes an entire streak", async () => {
     await submit("alice", 2);
     await reviewAll();
-    await submit("alice", 3);
+    await submit("alice", 5);
     await reviewAll();
-    await submit("alice", 1);
+    await submit("alice", 6);
     const [approved] = await getApprovedStreaks(db);
     expect(approved).toMatchObject({
-      numRuns: 5,
+      length: 5,
       username: "alice",
     });
     const id = approved?.id ?? 0;
@@ -368,13 +383,15 @@ describe("linkPlayer", () => {
     expect(await link()).toBeUndefined();
     expect(await getRows()).toEqual([[1, "alice", 40, false]]);
 
-    await submit("alice", 2);
+    expect(await getChannelUrl(db, "alice")).toBe(profileUrl);
+    expect(await submit("alice", 2)).toContain("already has 40 wins");
+    await submit("alice", 42);
     const [pending] = await getPendingSubmissions(db);
-    expect(pending?.importedLength).toBe(40);
+    expect(pending?.previousLength).toBe(40);
     await reviewAll();
     expect(await getRows()).toEqual([[1, "alice", 42, true]]);
 
-    await submit("alice", 0, true);
+    await submit("alice", 42, true);
     await reviewAll();
     await submit("alice", 1);
     await reviewAll();
@@ -384,7 +401,7 @@ describe("linkPlayer", () => {
   it("loses the imported part when the streak is revoked", async () => {
     await addImported(40, "alive");
     await link();
-    await submit("alice", 2);
+    await submit("alice", 42);
     await reviewAll();
     const [approved] = await getApprovedStreaks(db);
     await revokeStreak(db, MODERATOR, approved?.id ?? 0, "fake");
@@ -394,17 +411,18 @@ describe("linkPlayer", () => {
   it("can end an imported streak without any new wins", async () => {
     await addImported(40, "alive");
     await link();
-    expect(await submit("alice", 0, true)).toBeUndefined();
+    expect(await submit("alice", 40, true)).toBeUndefined();
     await reviewAll();
     const [entry] = await getLeaderboard(db, CATEGORY);
     expect(entry).toMatchObject({
       length: 40,
       status: "dead",
+      videoUrl: CLIP_URL,
     });
   });
 
-  it("counts wins from before the account was linked", async () => {
-    await submit("alice", 3, true);
+  it("does not lose wins from before the account was linked", async () => {
+    await submit("alice", 43, true);
     await reviewAll();
     await submit("alice", 1);
     await reviewAll();
@@ -433,12 +451,12 @@ describe("linkPlayer", () => {
   it("can be undone", async () => {
     await addImported(40, "alive");
     await link();
-    await submit("alice", 2);
+    await submit("alice", 42);
     await reviewAll();
     await unlinkPlayer(db, MODERATOR, profileUrl);
     expect(await getRows()).toEqual([
-      [1, "Old_Player", 40, true],
-      [2, "alice", 2, true],
+      [1, "alice", 42, true],
+      [2, "Old_Player", 40, true],
     ]);
     expect(await link("bob")).toBeUndefined();
   });
@@ -448,7 +466,7 @@ describe("linkPlayer", () => {
     await submit("alice", 3, true);
     await reviewAll();
     await link();
-    expect(await getRows()).toEqual([[1, "alice", 43, false]]);
+    expect(await getRows()).toEqual([[1, "alice", 40, false]]);
 
     await unlinkPlayer(db, MODERATOR, profileUrl);
     const [entry] = await getLeaderboard(db, CATEGORY);
@@ -458,7 +476,7 @@ describe("linkPlayer", () => {
     });
 
     await link("bob");
-    await submit("bob", 1);
+    await submit("bob", 41);
     await reviewAll();
     expect(await getRows()).toEqual([
       [1, "bob", 41, true],

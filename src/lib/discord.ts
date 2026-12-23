@@ -6,7 +6,7 @@ import { SITE_URL } from "./links";
 interface SubmissionInfo {
   readonly category: CategorySlug;
   readonly endsStreak: boolean;
-  readonly numRuns: number;
+  readonly length: number;
   readonly username: string;
 }
 
@@ -35,8 +35,8 @@ function formatName(username: string): string {
   return `**${username.replaceAll("_", String.raw`\_`)}**`;
 }
 
-function formatInfo({ category, endsStreak, numRuns }: SubmissionInfo): string {
-  return `${getCategory(category).name}: ${formatSubmission(numRuns, endsStreak)}`;
+function formatInfo({ category, endsStreak, length }: SubmissionInfo): string {
+  return `${getCategory(category).name}: ${formatSubmission(length, endsStreak)}`;
 }
 
 /**
