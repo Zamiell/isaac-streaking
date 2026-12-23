@@ -1,4 +1,5 @@
 import { PageHeading } from "@/components/PageHeading";
+import { WithdrawForm } from "@/components/WithdrawForm";
 import { requireUser } from "@/lib/auth";
 import { getCategory } from "@/lib/categories";
 import { formatDate, formatSubmission } from "@/lib/format";
@@ -40,6 +41,9 @@ export default async function ProfilePage() {
                 {STATUS_TEXT[submission.status]}, submitted on{" "}
                 {formatDate(submission.createdAt)}
               </p>
+              {submission.status === "pending" && (
+                <WithdrawForm submissionId={submission.id} />
+              )}
               {submission.reviewNote !== null && (
                 <p className="mt-1 text-sm">
                   Moderator note: {submission.reviewNote}

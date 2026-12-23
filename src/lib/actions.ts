@@ -11,7 +11,11 @@ import { CATEGORIES } from "./categories";
 import { notifySubmission } from "./discord";
 import { linkPlayer, unlinkPlayer } from "./importedStreaks";
 import { parseRuns } from "./runs";
-import { reviewSubmission, submitRuns } from "./submissions";
+import {
+  reviewSubmission,
+  submitRuns,
+  withdrawSubmission,
+} from "./submissions";
 import { setUsername } from "./users";
 
 export interface FormState {
@@ -36,10 +40,14 @@ const linkSchema = z.object({
 
 const unlinkSchema = z.object({ profileUrl: z.string() });
 
+const submissionIdSchema = z.coerce.number().int().positive();
+
+const withdrawSchema = z.object({ submissionId: submissionIdSchema });
+
 const reviewSchema = z.object({
   decision: z.enum(["approve", "reject"]),
   note: z.string().trim().max(500),
-  submissionId: z.coerce.number().int().positive(),
+  submissionId: submissionIdSchema,
 });
 
 export async function signIn(): Promise<void> {
@@ -132,6 +140,13 @@ export async function submit(
   });
 
   redirect("/profile");
+}
+
+export async function withdraw(formData: FormData): Promise<void> {
+  const { db, user } = await requireUser();
+  const { submissionId } = withdrawSchema.parse(Object.fromEntries(formData));
+  await withdrawSubmission(db, user.id, submissionId);
+  revalidatePath("/profile");
 }
 
 export async function review(

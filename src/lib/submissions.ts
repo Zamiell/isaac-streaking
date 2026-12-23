@@ -122,6 +122,31 @@ export async function submitRuns(
   }
 }
 
+/**
+ * Deletes one of the player's own submissions. This does nothing if a moderator already reviewed
+ * it.
+ */
+export async function withdrawSubmission(
+  db: Database,
+  userId: string,
+  submissionId: number,
+): Promise<void> {
+  const userStreaks = db
+    .select({ id: streak.id })
+    .from(streak)
+    .where(eq(streak.userId, userId));
+
+  await db
+    .delete(submission)
+    .where(
+      and(
+        eq(submission.id, submissionId),
+        eq(submission.status, "pending"),
+        inArray(submission.streakId, userStreaks),
+      ),
+    );
+}
+
 /** Returns an error message if it did not work. */
 export async function reviewSubmission(
   db: Database,
@@ -145,7 +170,7 @@ export async function reviewSubmission(
       .for("update");
 
     if (found === undefined) {
-      return "This submission was already reviewed.";
+      return "This submission was already reviewed or withdrawn.";
     }
 
     if (found.userId === reviewerId) {

@@ -12,6 +12,7 @@ import {
   getUserSubmissions,
   reviewSubmission,
   submitRuns,
+  withdrawSubmission,
 } from "@/lib/submissions";
 import { setUsername } from "@/lib/users";
 import { PGlite } from "@electric-sql/pglite";
@@ -231,6 +232,21 @@ describe("streaks", () => {
       ["pending", null],
       ["rejected", "note"],
     ]);
+  });
+
+  it("lets players withdraw only their own pending submissions", async () => {
+    await submit("alice", 1);
+    const [first] = await getPendingSubmissions(db);
+    await withdrawSubmission(db, "bob", first?.id ?? 0);
+    expect(await getPendingSubmissions(db)).toHaveLength(1);
+    await withdrawSubmission(db, "alice", first?.id ?? 0);
+    expect(await getUserSubmissions(db, "alice")).toEqual([]);
+
+    expect(await submit("alice", 2)).toBeUndefined();
+    const [second] = await getPendingSubmissions(db);
+    await reviewAll();
+    await withdrawSubmission(db, "alice", second?.id ?? 0);
+    expect(await getRows()).toEqual([[1, "alice", 2, true]]);
   });
 
   it("restricts reviews", async () => {
