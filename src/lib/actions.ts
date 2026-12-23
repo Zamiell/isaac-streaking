@@ -9,7 +9,7 @@ import { getAuth, getUser, requireModerator, requireUser } from "./auth";
 import { CATEGORIES } from "./categories";
 import { linkPlayer, unlinkPlayer } from "./importedStreaks";
 import { parseRuns } from "./runs";
-import { reviewSubmission, submitRuns } from "./streaks";
+import { reviewSubmission, submitRuns } from "./submissions";
 import { setUsername } from "./users";
 
 export interface FormState {
@@ -175,8 +175,8 @@ export async function link(
 }
 
 export async function unlink(formData: FormData): Promise<void> {
-  const { db } = await requireModerator();
+  const { db, user } = await requireModerator();
   const { profileUrl } = unlinkSchema.parse(Object.fromEntries(formData));
-  await unlinkPlayer(db, profileUrl);
+  await unlinkPlayer(db, user.id, profileUrl);
   revalidatePath("/review");
 }

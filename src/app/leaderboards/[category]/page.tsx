@@ -1,9 +1,12 @@
+import { ExternalLink } from "@/components/ExternalLink";
 import { PageHeading } from "@/components/PageHeading";
 import { getDB } from "@/db";
 import { signIn } from "@/lib/actions";
-import { getAuth, getUser } from "@/lib/auth";
-import { getCategory } from "@/lib/categories";
-import { getLeaderboard } from "@/lib/streaks";
+import { getAuth, getUserIfAvailable } from "@/lib/auth";
+import type { CategorySlug } from "@/lib/categories";
+import { findCategory } from "@/lib/categories";
+import { getLeaderboard } from "@/lib/leaderboard";
+import { SPREADSHEET_URL } from "@/lib/links";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,14 +24,14 @@ type Props = PageProps<"/leaderboards/[category]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category: slug } = await params;
-  const category = getCategory(slug);
+  const category = findCategory(slug);
   return category === undefined
     ? {}
     : { title: `${category.character} Leaderboard` };
 }
 
 /** Returns undefined if the database is not configured or not working. */
-async function getEntries(category: string) {
+async function getEntries(category: CategorySlug) {
   const db = getDB();
   if (db === undefined) {
     return undefined;
@@ -44,13 +47,13 @@ async function getEntries(category: string) {
 
 export default async function LeaderboardPage({ params }: Props) {
   const { category: slug } = await params;
-  const category = getCategory(slug);
+  const category = findCategory(slug);
   if (category === undefined) {
     notFound();
   }
 
-  const user = await getUser();
-  const entries = await getEntries(slug);
+  const user = await getUserIfAvailable();
+  const entries = await getEntries(category.slug);
 
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -135,13 +138,9 @@ export default async function LeaderboardPage({ params }: Props) {
       {entries?.some(({ profileUrl }) => profileUrl !== null) === true && (
         <p className="mt-4 text-sm text-gray-600">
           Players with a linked name are from{" "}
-          <a
-            href="https://docs.google.com/spreadsheets/d/1So2N0caOnTe7ctLg1OYEYg_8Eqc_ak03Vm4TXsgHG0c/edit#gid=2144039399"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
+          <ExternalLink href={SPREADSHEET_URL}>
             the old spreadsheet
-          </a>
+          </ExternalLink>
           . Their status might be out of date.
         </p>
       )}

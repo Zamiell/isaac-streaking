@@ -6,6 +6,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 const DEFAULT_URL =
   process.env["VERCEL_ENV"] === "production"
@@ -55,12 +56,12 @@ function createAuth(
   });
 }
 
-const cache: { auth?: ReturnType<typeof createAuth> } = {};
+const authCache: { auth?: ReturnType<typeof createAuth> } = {};
 
 /** Returns undefined if the site is missing the environment variables needed to sign in. */
 export function getAuth(): ReturnType<typeof createAuth> | undefined {
-  if (cache.auth !== undefined) {
-    return cache.auth;
+  if (authCache.auth !== undefined) {
+    return authCache.auth;
   }
 
   const db = getDB();
@@ -77,14 +78,34 @@ export function getAuth(): ReturnType<typeof createAuth> | undefined {
     return undefined;
   }
 
-  cache.auth = createAuth(db, secret, clientId, clientSecret);
-  return cache.auth;
+  authCache.auth = createAuth(db, secret, clientId, clientSecret);
+  return authCache.auth;
 }
 
-export async function getUser() {
+/** Cached so that the header and the page share one session lookup per request. */
+export const getUser = cache(async () => {
   const requestHeaders = await headers();
   const session = await getAuth()?.api.getSession({ headers: requestHeaders });
   return session?.user;
+});
+
+/** For public content, which has to keep working (as if signed out) when the database is down. */
+export async function getUserIfAvailable() {
+  // Next.js uses errors from this function to detect dynamic pages, so it must not be caught below.
+  await headers();
+
+  try {
+    return await getUser();
+  } catch (error) {
+    console.error("Failed to get the user:", error);
+    return undefined;
+  }
+}
+
+type User = NonNullable<Awaited<ReturnType<typeof getUser>>>;
+
+export function canModerate(user: User): boolean {
+  return user.isModerator === true && user.isBanned !== true;
 }
 
 /** For pages and actions that need a signed in user who has picked a username. */
@@ -109,7 +130,7 @@ export async function requireUser() {
 export async function requireModerator() {
   const { db, user } = await requireUser();
 
-  if (user.isModerator !== true || user.isBanned === true) {
+  if (!canModerate(user)) {
     redirect("/");
   }
 

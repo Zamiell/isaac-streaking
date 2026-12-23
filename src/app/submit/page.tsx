@@ -1,6 +1,8 @@
+import { ExternalLink } from "@/components/ExternalLink";
 import { PageHeading } from "@/components/PageHeading";
 import { SubmitForm } from "@/components/SubmitForm";
 import { requireUser } from "@/lib/auth";
+import { DISCORD_URL } from "@/lib/links";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -19,14 +21,8 @@ export default async function SubmitPage() {
       </p>
       <p className="mb-6 text-gray-700">
         Were you on the old spreadsheet? Ask a moderator on{" "}
-        <a
-          href="https://discord.gg/GwhUeQjHTF"
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Discord
-        </a>{" "}
-        to link your old streaks to this account.
+        <ExternalLink href={DISCORD_URL}>Discord</ExternalLink> to link your old
+        streaks to this account.
       </p>
       <SubmitForm />
     </main>

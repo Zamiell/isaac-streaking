@@ -1,17 +1,18 @@
 import type { Database } from "@/db";
 import * as schema from "@/db/schema";
+import type { CategorySlug } from "@/lib/categories";
 import {
   getUnlinkedPlayers,
   linkPlayer,
   unlinkPlayer,
 } from "@/lib/importedStreaks";
+import { getLeaderboard } from "@/lib/leaderboard";
 import {
-  getLeaderboard,
   getPendingSubmissions,
   getUserSubmissions,
   reviewSubmission,
   submitRuns,
-} from "@/lib/streaks";
+} from "@/lib/submissions";
 import { setUsername } from "@/lib/users";
 import { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
@@ -254,7 +255,7 @@ describe("linkPlayer", () => {
   async function addImported(
     length: number,
     status: "alive" | "dead" | "on_pause",
-    category = CATEGORY,
+    category: CategorySlug = CATEGORY,
   ) {
     await db.insert(schema.importedStreak).values({
       category,
@@ -332,12 +333,42 @@ describe("linkPlayer", () => {
     await link();
     await submit("alice", 2);
     await reviewAll();
-    await unlinkPlayer(db, profileUrl);
+    await unlinkPlayer(db, MODERATOR, profileUrl);
     expect(await getRows()).toEqual([
       [1, "Old_Player", 40, true],
       [2, "alice", 2, true],
     ]);
     expect(await link("bob")).toBeUndefined();
+  });
+
+  it("restores a continued streak when a wrong link is undone", async () => {
+    await addImported(40, "on_pause");
+    await submit("alice", 3, true);
+    await reviewAll();
+    await link();
+    expect(await getRows()).toEqual([[1, "alice", 43, false]]);
+
+    await unlinkPlayer(db, MODERATOR, profileUrl);
+    const [entry] = await getLeaderboard(db, CATEGORY);
+    expect(entry).toMatchObject({
+      length: 40,
+      status: "on_pause",
+    });
+
+    await link("bob");
+    await submit("bob", 1);
+    await reviewAll();
+    expect(await getRows()).toEqual([
+      [1, "bob", 41, true],
+      [2, "alice", 3, false],
+    ]);
+  });
+
+  it("does not let moderators unlink their own account", async () => {
+    await addImported(40, "alive");
+    await link();
+    await unlinkPlayer(db, "alice", profileUrl);
+    expect(await getUnlinkedPlayers(db)).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 import type { Database } from "@/db";
 import { importedStreak, streak, user } from "@/db/schema";
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 
 /** A player that has dropped their streak or lost it has to start a new one. */
 const CONTINUABLE_STATUSES: ReadonlySet<string> = new Set([
@@ -90,10 +90,7 @@ export async function linkPlayer(
 
       // eslint-disable-next-line no-await-in-loop
       const [first] = await tx
-        .select({
-          id: streak.id,
-          isAlive: streak.isAlive,
-        })
+        .select({ id: streak.id })
         .from(streak)
         .where(and(eq(streak.userId, userId), eq(streak.category, category)))
         .orderBy(asc(streak.id))
@@ -115,30 +112,31 @@ export async function linkPlayer(
         .update(streak)
         .set({ importedStreakId: id })
         .where(eq(streak.id, first.id));
-
-      if (!first.isAlive) {
-        // eslint-disable-next-line no-await-in-loop
-        await tx
-          .update(importedStreak)
-          .set({ status: "dead" })
-          .where(eq(importedStreak.id, id));
-      }
     }
 
     return undefined;
   });
 }
 
-/** Undoes `linkPlayer`. Wins that were submitted on this website stay with the account. */
+/**
+ * Undoes `linkPlayer`. Wins that were submitted on this website stay with the account. This does
+ * nothing if the player is linked to the moderator, since another moderator has to do that.
+ */
 export async function unlinkPlayer(
   db: Database,
+  moderatorId: string,
   profileUrl: string,
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const imported = await tx
       .update(importedStreak)
       .set({ userId: null })
-      .where(eq(importedStreak.profileUrl, profileUrl))
+      .where(
+        and(
+          eq(importedStreak.profileUrl, profileUrl),
+          ne(importedStreak.userId, moderatorId),
+        ),
+      )
       .returning({ id: importedStreak.id });
 
     for (const { id } of imported) {

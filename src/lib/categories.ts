@@ -24,6 +24,20 @@ export const CATEGORIES = [
   },
 ] as const satisfies readonly Category[];
 
-export function getCategory(slug: string): Category | undefined {
+export type CategorySlug = (typeof CATEGORIES)[number]["slug"];
+
+/** For slugs that come from a URL, which might not exist. */
+export function findCategory(
+  slug: string,
+): (typeof CATEGORIES)[number] | undefined {
   return CATEGORIES.find((category) => category.slug === slug);
+}
+
+export function getCategory(slug: CategorySlug): Category {
+  const category = findCategory(slug);
+  if (category === undefined) {
+    throw new Error(`Failed to find the category: ${slug}`);
+  }
+
+  return category;
 }

@@ -1,7 +1,8 @@
 import { PageHeading } from "@/components/PageHeading";
 import { requireUser } from "@/lib/auth";
 import { getCategory } from "@/lib/categories";
-import { getUserSubmissions } from "@/lib/streaks";
+import { formatDate, formatSubmission } from "@/lib/format";
+import { getUserSubmissions } from "@/lib/submissions";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -32,13 +33,12 @@ export default async function ProfilePage() {
           {submissions.map((submission) => (
             <li className="py-4" key={submission.id}>
               <p className="font-medium">
-                {getCategory(submission.category)?.character}:{" "}
-                {submission.numRuns} {submission.numRuns === 1 ? "win" : "wins"}
-                {submission.endsStreak && ", streak over"}
+                {getCategory(submission.category).character}:{" "}
+                {formatSubmission(submission.numRuns, submission.endsStreak)}
               </p>
               <p className="text-sm text-gray-600">
                 {STATUS_TEXT[submission.status]}, submitted on{" "}
-                {submission.createdAt.toISOString().slice(0, 10)}
+                {formatDate(submission.createdAt)}
               </p>
               {submission.reviewNote !== null && (
                 <p className="mt-1 text-sm">

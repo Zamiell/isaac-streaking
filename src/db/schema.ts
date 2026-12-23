@@ -11,6 +11,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { CategorySlug } from "../lib/categories";
 
 // Row-level security is enabled on every table (with no policies) so that nothing is exposed if the
 // Neon Data API is ever turned on. The app connects as the table owner, which bypasses it.
@@ -118,7 +119,7 @@ export const streak = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
 
     /** Matches a slug in "categories.ts". */
-    category: text().notNull(),
+    category: text().$type<CategorySlug>().notNull(),
 
     isAlive: boolean().notNull().default(true),
 
@@ -206,7 +207,7 @@ export const importedStreak = pgTable(
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
 
     /** Matches a slug in "categories.ts". */
-    category: text().notNull(),
+    category: text().$type<CategorySlug>().notNull(),
     playerName: text().notNull(),
     profileUrl: text().notNull(),
 

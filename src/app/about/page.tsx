@@ -1,3 +1,5 @@
+import { ExternalLink } from "@/components/ExternalLink";
+import { SPREADSHEET_URL } from "@/lib/links";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "About" };
@@ -11,9 +13,9 @@ export default function AboutPage() {
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-xl text-gray-500">
           Competitive leaderboards for{" "}
-          <a href="https://store.steampowered.com/app/1426300/The_Binding_of_Isaac_Repentance/">
+          <ExternalLink href="https://store.steampowered.com/app/1426300/The_Binding_of_Isaac_Repentance/">
             <i>The Binding of Isaac: Repentance</i>
-          </a>
+          </ExternalLink>
           .
         </p>
       </header>
@@ -43,26 +45,13 @@ export default function AboutPage() {
           </li>
           <li>
             Every run must be streamed live on{" "}
-            <a
-              href="https://www.twitch.tv"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              Twitch
-            </a>{" "}
-            or{" "}
-            <a
-              href="https://www.youtube.com/"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              YouTube
-            </a>
+            <ExternalLink href="https://www.twitch.tv">Twitch</ExternalLink> or{" "}
+            <ExternalLink href="https://www.youtube.com/">YouTube</ExternalLink>
             . (For example, showing video recordings of your run after the fact
             does not count.) You must also{" "}
-            <a href="https://streamersplaybook.com/how-to-enable-vod-on-twitch/">
+            <ExternalLink href="https://streamersplaybook.com/how-to-enable-vod-on-twitch/">
               enable VODs
-            </a>{" "}
+            </ExternalLink>{" "}
             so that administrators can review your runs after they are finished.
           </li>
         </ul>
@@ -90,9 +79,9 @@ export default function AboutPage() {
                 they count as cosmetic mods.
               </li>
               <li>
-                <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=1978904635">
+                <ExternalLink href="https://steamcommunity.com/sharedfiles/filedetails/?id=1978904635">
                   MinimapAPI
-                </a>{" "}
+                </ExternalLink>{" "}
                 is allowed, since it counts as a cosmetic mod. (Note that you
                 must configure MinimapAPI in a way that is comparable to the
                 vanilla minimap, such that you do not get any gameplay-related
@@ -100,16 +89,16 @@ export default function AboutPage() {
               </li>
               <li>
                 The{" "}
-                <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=2489006943">
+                <ExternalLink href="https://steamcommunity.com/sharedfiles/filedetails/?id=2489006943">
                   Planetarium Chance
-                </a>{" "}
+                </ExternalLink>{" "}
                 mod is allowed, since it counts as a cosmetic mod.
               </li>
               <li>
                 The{" "}
-                <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=2617557401">
+                <ExternalLink href="https://steamcommunity.com/sharedfiles/filedetails/?id=2617557401">
                   Time Machine
-                </a>{" "}
+                </ExternalLink>{" "}
                 mod is allowed, since it does not alter gameplay.
               </li>
               <li>
@@ -189,13 +178,9 @@ export default function AboutPage() {
             All runs should have the seeds visible on the screen, so that they
             can be replayed to verify if you are cheating. (We recommend using
             the{" "}
-            <a
-              href="https://github.com/Rchardon/RebirthItemTracker"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
+            <ExternalLink href="https://github.com/Rchardon/RebirthItemTracker">
               Rebirth Item Tracker
-            </a>{" "}
+            </ExternalLink>{" "}
             for this purpose. Otherwise, you can pause at the beginning or at
             the end of your run.)
           </li>
@@ -254,44 +239,30 @@ export default function AboutPage() {
         <h2>Other Links</h2>
         <ul>
           <li>
-            <a href="https://github.com/Zamiell/isaac-streaking/blob/main/docs/history.md">
+            <ExternalLink href="https://github.com/Zamiell/isaac-streaking/blob/main/docs/history.md">
               Rule voting history
-            </a>
+            </ExternalLink>
           </li>
           <li>
-            <a
-              href="https://docs.google.com/spreadsheets/d/1So2N0caOnTe7ctLg1OYEYg_8Eqc_ak03Vm4TXsgHG0c/edit#gid=2144039399"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
+            <ExternalLink href={SPREADSHEET_URL}>
               The old Isaac Streaking Google spreadsheet
-            </a>{" "}
+            </ExternalLink>{" "}
             - This website was based on this resource.
           </li>
           <li>
-            <a href="https://github.com/Zamiell/isaac-save-installer/releases">
+            <ExternalLink href="https://github.com/Zamiell/isaac-save-installer/releases">
               A 100% save file installer
-            </a>
+            </ExternalLink>
           </li>
           <li>
-            <a
-              href="https://isaacrankings.com/"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
+            <ExternalLink href="https://isaacrankings.com/">
               Isaac Rankings
-            </a>{" "}
+            </ExternalLink>{" "}
             - The most skilled Isaac players in the world participate in live
             speedrunning tournaments.
           </li>
           <li>
-            <a
-              href="https://isaacracing.net/"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              Racing+
-            </a>{" "}
+            <ExternalLink href="https://isaacracing.net/">Racing+</ExternalLink>{" "}
             - A racing mod and platform to compete with others.
           </li>
         </ul>

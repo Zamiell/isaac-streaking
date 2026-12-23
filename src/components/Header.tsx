@@ -1,13 +1,15 @@
 import { signIn, signOut } from "@/lib/actions";
-import { getAuth, getUser } from "@/lib/auth";
+import { canModerate, getAuth, getUserIfAvailable } from "@/lib/auth";
 import { CATEGORIES } from "@/lib/categories";
+import { DISCORD_URL } from "@/lib/links";
 import Image from "next/image";
 import Link from "next/link";
+import { ExternalLink } from "./ExternalLink";
 import { DiscordIcon, GitHubIcon } from "./Icons";
 import { NavLink } from "./NavLink";
 
 export async function Header() {
-  const user = await getUser();
+  const user = await getUserIfAvailable();
 
   return (
     <nav aria-label="Main" className="border-b border-gray-200">
@@ -39,30 +41,26 @@ export async function Header() {
               <NavLink href="/profile">Profile</NavLink>
             </>
           )}
-          {user?.isModerator === true && (
+          {user !== undefined && canModerate(user) && (
             <NavLink href="/review">Review</NavLink>
           )}
         </div>
 
         <div className="flex items-center gap-6 text-sm sm:ml-auto">
-          <a
+          <ExternalLink
             className="flex items-center gap-2 text-gray-600 hover:text-indigo-800"
-            href="https://discord.gg/GwhUeQjHTF"
-            rel="noopener noreferrer"
-            target="_blank"
+            href={DISCORD_URL}
           >
             <DiscordIcon className="size-6" />
             Discord
-          </a>
-          <a
+          </ExternalLink>
+          <ExternalLink
             className="flex items-center gap-2 text-gray-600 hover:text-indigo-800"
             href="https://github.com/Zamiell/isaac-streaking"
-            rel="noopener noreferrer"
-            target="_blank"
           >
             <GitHubIcon className="size-6" />
             GitHub
-          </a>
+          </ExternalLink>
           {getAuth() !== undefined && (
             <form action={user === undefined ? signIn : signOut}>
               <button

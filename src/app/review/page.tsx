@@ -4,9 +4,10 @@ import { ReviewForm } from "@/components/ReviewForm";
 import { unlink } from "@/lib/actions";
 import { requireModerator } from "@/lib/auth";
 import { getCategory } from "@/lib/categories";
+import { formatDate, formatSubmission } from "@/lib/format";
 import { getLinkedPlayers, getUnlinkedPlayers } from "@/lib/importedStreaks";
 import { formatSeed } from "@/lib/runs";
-import { getPendingSubmissions } from "@/lib/streaks";
+import { getPendingSubmissions } from "@/lib/submissions";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Review" };
@@ -31,15 +32,15 @@ export default async function ReviewPage() {
           >
             <h2 className="text-lg font-medium">
               {submission.username},{" "}
-              {getCategory(submission.category)?.character}
+              {getCategory(submission.category).character}
             </h2>
             <p className="text-sm text-gray-600">
-              {submission.runs.length}{" "}
-              {submission.runs.length === 1 ? "win" : "wins"}
-              {submission.importedLength !== null
-                && `, continuing a streak of ${submission.importedLength} from the spreadsheet`}
-              {submission.endsStreak && ", streak over"}, submitted on{" "}
-              {submission.createdAt.toISOString().slice(0, 10)}
+              {formatSubmission(
+                submission.runs.length,
+                submission.endsStreak,
+                submission.importedLength,
+              )}
+              , submitted on {formatDate(submission.createdAt)}
             </p>
             <ol className="mt-4 max-h-96 list-decimal space-y-1 overflow-y-auto pl-10 text-sm">
               {submission.runs.map((run) => (
