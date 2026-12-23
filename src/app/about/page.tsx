@@ -251,11 +251,6 @@ export default function AboutPage() {
             <a href="https://github.com/Zamiell/isaac-save-installer/releases">
               A 100% save file installer
             </a>
-            . (Or, you can manually install{" "}
-            <a href="https://github.com/Zamiell/isaac-save-installer/raw/main/saves/Repentance/persistentgamedata.dat">
-              this file
-            </a>
-            .)
           </li>
           <li>
             <a href="https://isaacrankings.com/">Isaac Rankings</a> - The most
