@@ -3,6 +3,12 @@
 
   // These are provided by "complete-lint", which is a meta-package.
   "ignore": ["eslint.config.mjs", "prettier.config.mjs"],
-  "ignoreBinaries": ["cspell", "eslint", "knip", "prettier"],
+  "ignoreBinaries": [
+    "cspell",
+    "cspell-check-unused-words",
+    "eslint",
+    "knip",
+    "prettier",
+  ],
   "ignoreDependencies": ["complete-lint", "complete-tsconfig"],
 }
