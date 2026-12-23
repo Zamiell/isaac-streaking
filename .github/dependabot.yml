@@ -1,0 +1,31 @@
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7 # This matches "bun run update".
+    groups:
+      # These are separate because a new version can require changes to the files that come from its
+      # templates, which should not hold up the other updates.
+      complete:
+        patterns: ["complete-*"]
+      dependencies:
+        patterns: ["*"]
+        exclude-patterns: ["complete-*"]
+    ignore:
+      # This is also locked in the "package-metadata.json" file, which has the reason.
+      - dependency-name: typescript
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/setup
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

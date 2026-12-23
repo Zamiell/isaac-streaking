@@ -5,10 +5,12 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+# The versions of the actions are ignored by the template check so that Dependabot can update them.
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # @template-ignore-next-line
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - run: bun run build
@@ -16,6 +18,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
+      # @template-ignore-next-line
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - run: bun run lint
@@ -29,6 +32,17 @@ jobs:
       - uses: ./.github/actions/setup
       - run: bun run test
 
+  # This is the single required status check for the "main" branch (and for auto-merge).
+  ci-passed:
+    name: CI passed
+    needs: [build, lint, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that all of the previous jobs succeeded
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
+
   # @template-customization-end
 
   discord:
@@ -38,7 +52,8 @@ jobs:
     if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: sarisia/actions-status-discord@eb045afee445dc055c18d3d90bd0f244fd062708 # v1.16.0
+      # @template-ignore-next-line
+      - uses: sarisia/actions-status-discord@6503b7955d5dbd166d3800b17ebdb5e0cb965443 # v1.17.1
         with:
           webhook: ${{ secrets.DISCORD_WEBHOOK }}
           status: failure
