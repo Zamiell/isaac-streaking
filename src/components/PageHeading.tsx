@@ -6,7 +6,7 @@ interface Props {
 
 export function PageHeading({ children }: Props) {
   return (
-    <h1 className="mb-8 flex items-center gap-4 text-3xl font-bold tracking-tight">
+    <h1 className="mb-6 text-3xl font-bold wrap-anywhere sm:text-4xl">
       {children}
     </h1>
   );

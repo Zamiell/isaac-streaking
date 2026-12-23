@@ -13,7 +13,7 @@ export function RegisterForm({ defaultUsername }: Props) {
 
   return (
     <form action={action} className="space-y-4">
-      <label className="block text-sm font-medium">
+      <label className="block font-medium">
         Username
         <input
           className="field"

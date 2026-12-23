@@ -11,7 +11,7 @@ export function SubmitForm() {
 
   return (
     <form action={action} className="space-y-6">
-      <label className="block text-sm font-medium">
+      <label className="block font-medium">
         Category
         <select
           className="field"
@@ -29,10 +29,10 @@ export function SubmitForm() {
       </label>
 
       <div>
-        <label className="block text-sm font-medium" htmlFor="runs">
+        <label className="block font-medium" htmlFor="runs">
           Wins
         </label>
-        <p className="text-sm text-gray-600" id="runs-help">
+        <p className="text-faded" id="runs-help">
           One win per line, oldest first: the seed, then the link to the VOD.
         </p>
         <textarea
@@ -46,7 +46,7 @@ export function SubmitForm() {
         />
       </div>
 
-      <label className="flex items-center gap-2 text-sm font-medium">
+      <label className="flex items-center gap-2 font-medium">
         <input
           defaultChecked={values?.["endsStreak"] === "on"}
           name="endsStreak"

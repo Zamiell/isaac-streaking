@@ -1,5 +1,5 @@
+import { CategoryTabs } from "@/components/CategoryTabs";
 import { ExternalLink } from "@/components/ExternalLink";
-import { PageHeading } from "@/components/PageHeading";
 import { getDB } from "@/db";
 import { signIn } from "@/lib/actions";
 import { getAuth, getUserIfAvailable } from "@/lib/auth";
@@ -12,13 +12,30 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-const STATUS_TEXT = {
-  alive: "Alive",
-  dead: "Dead",
-  dropped: "Dropped",
-  on_pause: "On pause",
-  unknown: "Unknown",
+const STATUSES = {
+  alive: {
+    icon: "/status/alive.png",
+    text: "Alive",
+  },
+  dead: {
+    icon: "/status/dead.png",
+    text: "Dead",
+  },
+  dropped: {
+    icon: "/status/dropped.png",
+    text: "Dropped",
+  },
+  on_pause: {
+    icon: "/status/on-pause.png",
+    text: "On pause",
+  },
+  unknown: {
+    icon: "/status/unknown.png",
+    text: "Unknown",
+  },
 } as const;
+
+const CELL_CLASS = "px-1 py-2 sm:px-3";
 
 type Props = PageProps<"/leaderboards/[category]">;
 
@@ -56,72 +73,86 @@ export default async function LeaderboardPage({ params }: Props) {
   const entries = await getEntries(category.slug);
 
   return (
-    <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <PageHeading>
-        <Image
-          alt=""
-          className="h-12 w-auto"
-          height={48}
-          src={category.image}
-          unoptimized
-          width={40}
-        />
-        {category.name} Leaderboard
-      </PageHeading>
+    <main className="mx-auto max-w-6xl">
+      <CategoryTabs current={category.slug} />
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-medium">{category.goal}</h2>
-          <p className="text-sm text-gray-700">{category.goalDescription}</p>
+      <div className="paper">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 sm:px-3">
+          <div>
+            <h1 className="text-3xl font-bold sm:text-4xl">{category.name}</h1>
+            <p className="mt-1 max-w-xl sm:text-xl">
+              {category.goalDescription}
+            </p>
+          </div>
+          {user !== undefined && (
+            <Link className="button sm:text-xl" href="/submit">
+              Add your streak
+            </Link>
+          )}
+          {user === undefined && getAuth() !== undefined && (
+            <form action={signIn}>
+              <button className="button sm:text-xl" type="submit">
+                Sign in to add your streak
+              </button>
+            </form>
+          )}
         </div>
-        {user !== undefined && (
-          <Link className="button hover:text-white" href="/submit">
-            Add your streak
-          </Link>
-        )}
-        {user === undefined && getAuth() !== undefined && (
-          <form action={signIn}>
-            <button className="button" type="submit">
-              Sign in to add your streak
-            </button>
-          </form>
-        )}
-      </div>
 
-      {entries === undefined || entries.length === 0 ? (
-        <p className="rounded-lg bg-gray-50 px-6 py-12 text-center text-gray-700">
-          {entries === undefined
-            ? "The leaderboard is not available right now."
-            : "No streaks have been approved yet."}
-        </p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg shadow ring-1 ring-black/5">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-gray-50">
+        {entries === undefined || entries.length === 0 ? (
+          <p className="py-12 text-center text-xl">
+            {entries === undefined
+              ? "The leaderboard is not available right now."
+              : "No streaks have been approved yet."}
+          </p>
+        ) : (
+          <table className="w-full text-left text-sm sm:text-xl">
+            <thead className="text-faded">
               <tr>
                 {["Rank", "Name", "Streak", "Status", "VOD"].map((name) => (
-                  <th className="px-6 py-3.5 font-bold" key={name} scope="col">
+                  <th
+                    className={`${CELL_CLASS} border-b-4 border-ink font-normal`}
+                    key={name}
+                    scope="col"
+                  >
                     {name}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y-3 divide-dotted divide-crease">
               {entries.map((entry) => (
-                <tr className="even:bg-gray-50" key={entry.id}>
-                  <td className="px-6 py-4">{entry.rank}</td>
-                  <td className="px-6 py-4 font-medium">
+                <tr key={entry.id}>
+                  <td className={CELL_CLASS}>{entry.rank}</td>
+                  <td className={`${CELL_CLASS} font-medium wrap-anywhere`}>
                     {entry.profileUrl === null ? (
                       entry.name
                     ) : (
-                      <a href={entry.profileUrl} rel="nofollow noreferrer">
+                      <a
+                        className="text-ink no-underline hover:underline"
+                        href={entry.profileUrl}
+                        rel="nofollow noreferrer"
+                      >
                         {entry.name}
                       </a>
                     )}
                   </td>
-                  <td className="px-6 py-4">{entry.length}</td>
-                  <td className="px-6 py-4">{STATUS_TEXT[entry.status]}</td>
-                  <td className="px-6 py-4">
+                  <td className={`${CELL_CLASS} font-bold tabular-nums`}>
+                    {entry.length}
+                  </td>
+                  <td className={CELL_CLASS}>
+                    <span className="flex flex-col items-center gap-x-3 max-sm:text-xs sm:flex-row">
+                      <Image
+                        alt=""
+                        className="h-8.5 w-10 object-contain [image-rendering:pixelated]"
+                        height={34}
+                        src={STATUSES[entry.status].icon}
+                        unoptimized
+                        width={40}
+                      />
+                      {STATUSES[entry.status].text}
+                    </span>
+                  </td>
+                  <td className={CELL_CLASS}>
                     {entry.videoUrl !== null && (
                       <a href={entry.videoUrl} rel="nofollow noreferrer">
                         Watch
@@ -132,18 +163,18 @@ export default async function LeaderboardPage({ params }: Props) {
               ))}
             </tbody>
           </table>
-        </div>
-      )}
+        )}
 
-      {entries?.some(({ profileUrl }) => profileUrl !== null) === true && (
-        <p className="mt-4 text-sm text-gray-600">
-          Players with a linked name are from{" "}
-          <ExternalLink href={SPREADSHEET_URL}>
-            the old spreadsheet
-          </ExternalLink>
-          . Their status might be out of date.
-        </p>
-      )}
+        {entries?.some(({ profileUrl }) => profileUrl !== null) === true && (
+          <p className="mt-6 text-faded sm:px-3">
+            Players with a linked name are from{" "}
+            <ExternalLink href={SPREADSHEET_URL}>
+              the old spreadsheet
+            </ExternalLink>
+            . Their status might be out of date.
+          </p>
+        )}
+      </div>
     </main>
   );
 }

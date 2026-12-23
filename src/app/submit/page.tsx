@@ -12,14 +12,14 @@ export default async function SubmitPage() {
   await requireUser();
 
   return (
-    <main className="mx-auto max-w-3xl px-4">
+    <main className="paper mx-auto max-w-4xl">
       <PageHeading>Submit your wins</PageHeading>
-      <p className="mb-6 text-gray-700">
+      <p className="mb-6">
         If you already have a streak going in the category, these wins are added
         to the end of it. A moderator will check them against{" "}
         <Link href="/about">the rules</Link> before they count.
       </p>
-      <p className="mb-6 text-gray-700">
+      <p className="mb-6">
         Were you on the old spreadsheet? Ask a moderator on{" "}
         <ExternalLink href={DISCORD_URL}>Discord</ExternalLink> to link your old
         streaks to this account.

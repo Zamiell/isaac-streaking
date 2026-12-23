@@ -17,7 +17,7 @@ export function LinkPlayerForm({ players }: Props) {
 
   return (
     <form action={action} className="space-y-4">
-      <label className="block text-sm font-medium">
+      <label className="block font-medium">
         Player in the spreadsheet
         <select
           className="field"
@@ -37,7 +37,7 @@ export function LinkPlayerForm({ players }: Props) {
           ))}
         </select>
       </label>
-      <label className="block text-sm font-medium">
+      <label className="block font-medium">
         Username on this website
         <input
           className="field"

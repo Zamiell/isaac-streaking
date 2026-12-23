@@ -22,21 +22,16 @@ export default async function ReviewPage() {
   const linkedPlayers = await getLinkedPlayers(db);
 
   return (
-    <main className="mx-auto max-w-3xl px-4">
+    <main className="paper mx-auto max-w-4xl">
       <PageHeading>Review submissions</PageHeading>
-      {submissions.length === 0 && (
-        <p className="text-gray-700">Nothing is waiting for review.</p>
-      )}
+      {submissions.length === 0 && <p>Nothing is waiting for review.</p>}
       <ul className="space-y-8">
         {submissions.map((submission) => (
-          <li
-            className="rounded-lg border border-gray-200 p-6"
-            key={submission.id}
-          >
+          <li className="border-2 border-crease p-4 sm:p-6" key={submission.id}>
             <h2 className="text-lg font-medium">
               {submission.username}, {getCategory(submission.category).name}
             </h2>
-            <p className="text-sm text-gray-600">
+            <p className="text-faded">
               {formatSubmission(
                 submission.runs.length,
                 submission.endsStreak,
@@ -44,7 +39,7 @@ export default async function ReviewPage() {
               )}
               , submitted on {formatDate(submission.createdAt)}
             </p>
-            <div className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm">
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
               {submission.claimerId !== null
                 && submission.claimedAt !== null && (
                   <p className="font-medium">
@@ -62,10 +57,7 @@ export default async function ReviewPage() {
                     type="hidden"
                     value={submission.id}
                   />
-                  <button
-                    className="cursor-pointer font-medium text-indigo-600 hover:text-indigo-800"
-                    type="submit"
-                  >
+                  <button className="text-button" type="submit">
                     Release
                   </button>
                 </form>
@@ -78,7 +70,7 @@ export default async function ReviewPage() {
                   />
                 )}
             </div>
-            <ol className="mt-4 max-h-96 list-decimal space-y-1 overflow-y-auto pl-10 text-sm">
+            <ol className="mt-4 max-h-96 list-decimal space-y-1 overflow-y-auto pl-10">
               {submission.runs.map((run) => (
                 <li key={run.id}>
                   <span className="mr-3 font-mono">{formatSeed(run.seed)}</span>
@@ -93,7 +85,7 @@ export default async function ReviewPage() {
               ))}
             </ol>
             {submission.userId === user.id ? (
-              <p className="mt-4 text-sm text-gray-700">
+              <p className="mt-4">
                 Another moderator has to review your submission.
               </p>
             ) : (
@@ -105,21 +97,21 @@ export default async function ReviewPage() {
 
       <section className="mt-16">
         <h2 className="mb-4 text-xl font-medium">Approved streaks</h2>
-        <p className="mb-6 text-gray-700">
+        <p className="mb-6">
           If any win in a streak turns out to be fraudulent, revoke the streak.
           All of it is removed from the leaderboard, including any part from the
           spreadsheet. You cannot undo this.
         </p>
         {approvedStreaks.length === 0 ? (
-          <p className="text-gray-700">No streaks have been approved yet.</p>
+          <p>No streaks have been approved yet.</p>
         ) : (
-          <ul className="divide-y divide-gray-200">
+          <ul className="divide-y divide-crease">
             {approvedStreaks.map((streak) => (
               <li className="py-3" key={streak.id}>
                 <p className="font-medium">
                   {streak.username}, {getCategory(streak.category).name}
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-faded">
                   {formatSubmission(
                     streak.numRuns,
                     !streak.isAlive,
@@ -128,9 +120,7 @@ export default async function ReviewPage() {
                 </p>
                 {streak.userId !== user.id && (
                   <details className="mt-1">
-                    <summary className="cursor-pointer text-sm font-medium text-red-700 hover:text-red-900">
-                      Revoke
-                    </summary>
+                    <summary className="text-button">Revoke</summary>
                     <RevokeForm streakId={streak.id} />
                   </details>
                 )}
@@ -144,14 +134,14 @@ export default async function ReviewPage() {
         <h2 className="mb-4 text-xl font-medium">
           Link players from the old spreadsheet
         </h2>
-        <p className="mb-6 text-gray-700">
+        <p className="mb-6">
           Before you link a player, check that they own the channel. For
           example, their Discord profile can show a verified Twitch or YouTube
           account. If their streak was alive or on pause, their new wins are
           added to it.
         </p>
         <LinkPlayerForm players={unlinkedPlayers} />
-        <ul className="mt-6 divide-y divide-gray-200">
+        <ul className="mt-6 divide-y divide-crease">
           {linkedPlayers.map(({ playerName, profileUrl, userId, username }) => (
             <li
               className="flex items-center justify-between gap-4 py-3"
@@ -168,7 +158,7 @@ export default async function ReviewPage() {
                   <input name="profileUrl" type="hidden" value={profileUrl} />
                   <button
                     aria-label={`Unlink ${playerName}`}
-                    className="cursor-pointer text-sm font-medium text-red-700 hover:text-red-900"
+                    className="text-button"
                     type="submit"
                   >
                     Unlink

@@ -5,7 +5,7 @@
     "": {
       "name": "isaac-streaking",
       "dependencies": {
-        "@fontsource/inter": "^5.3.2",
+        "@fontsource/grandstander": "^5.3.1",
         "better-auth": "^1.7.31",
         "drizzle-orm": "^0.45.4",
         "next": "^16.5.3",
@@ -314,7 +314,7 @@
 
     "@eslint/plugin-kit": ["@eslint/plugin-kit@0.7.3", "", { "dependencies": { "@eslint/core": "^1.2.1", "levn": "^0.4.1" } }, "sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q=="],
 
-    "@fontsource/inter": ["@fontsource/inter@5.3.2", "", {}, "sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w=="],
+    "@fontsource/grandstander": ["@fontsource/grandstander@5.3.1", "", {}, "sha512-PBDc7VF+TjjHZ5PSS5LqaOxKRyDX6ABnyDQChc3My9BDWznI73Z8jA6aoQl6zEWde0rktVY7FxpTzcBY85AWjQ=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 

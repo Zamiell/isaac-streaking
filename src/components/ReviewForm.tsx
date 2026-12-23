@@ -14,7 +14,7 @@ export function ReviewForm({ submissionId }: Props) {
   return (
     <form action={action} className="mt-4 space-y-3">
       <input name="submissionId" type="hidden" value={submissionId} />
-      <label className="block text-sm font-medium">
+      <label className="block font-medium">
         Note to the player (required when rejecting)
         <input
           className="field"
@@ -35,7 +35,7 @@ export function ReviewForm({ submissionId }: Props) {
           Approve
         </button>
         <button
-          className="button bg-red-700 hover:bg-red-800"
+          className="button button-secondary"
           disabled={isPending}
           name="decision"
           type="submit"

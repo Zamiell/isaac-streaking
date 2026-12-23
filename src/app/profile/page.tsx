@@ -20,17 +20,17 @@ export default async function ProfilePage() {
   const submissions = await getUserSubmissions(db, user.id);
 
   return (
-    <main className="mx-auto max-w-3xl px-4">
+    <main className="paper mx-auto max-w-4xl">
       <PageHeading>{user.username}</PageHeading>
       <h2 className="mb-4 text-xl font-medium">Your submissions</h2>
 
       {submissions.length === 0 ? (
-        <p className="text-gray-700">
+        <p>
           You have not submitted anything yet.{" "}
           <Link href="/submit">Submit your wins</Link>.
         </p>
       ) : (
-        <ul className="divide-y divide-gray-200">
+        <ul className="divide-y divide-crease">
           {submissions.map((submission) => {
             const isRevoked =
               submission.revokedAt !== null && submission.status === "approved";
@@ -43,7 +43,7 @@ export default async function ProfilePage() {
                   {getCategory(submission.category).name}:{" "}
                   {formatSubmission(submission.numRuns, submission.endsStreak)}
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-faded">
                   {isRevoked
                     ? "Streak revoked"
                     : STATUS_TEXT[submission.status]}
@@ -53,7 +53,7 @@ export default async function ProfilePage() {
                   <WithdrawForm submissionId={submission.id} />
                 )}
                 {note !== null && (
-                  <p className="mt-1 text-sm">Moderator note: {note}</p>
+                  <p className="mt-1">Moderator note: {note}</p>
                 )}
               </li>
             );

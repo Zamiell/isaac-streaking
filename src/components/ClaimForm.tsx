@@ -18,7 +18,7 @@ export function ClaimForm({ submissionId, isTakeover }: Props) {
     <form action={action}>
       <input name="submissionId" type="hidden" value={submissionId} />
       <button
-        className="cursor-pointer text-sm font-medium text-indigo-600 hover:text-indigo-800 disabled:cursor-wait disabled:opacity-60"
+        className="text-button"
         disabled={isPending}
         name="isTakeover"
         type="submit"

@@ -12,14 +12,15 @@ export async function Header() {
   const user = await getUserIfAvailable();
 
   return (
-    <nav aria-label="Main" className="border-b border-gray-200">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 sm:px-6 lg:px-8">
+    <nav aria-label="Main" className="text-lg">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 sm:px-6 xl:px-0">
         <Link
-          className="flex items-center gap-3 font-bold text-gray-900"
+          className="flex items-center gap-3 font-bold text-ink no-underline"
           href="/"
         >
           <Image
             alt=""
+            className="[image-rendering:pixelated]"
             height={32}
             src="/soul-of-eden.png"
             unoptimized
@@ -42,16 +43,16 @@ export async function Header() {
           )}
         </div>
 
-        <div className="flex items-center gap-6 text-sm sm:ml-auto">
+        <div className="flex items-center gap-6 sm:ml-auto">
           <ExternalLink
-            className="flex items-center gap-2 text-gray-600 hover:text-indigo-800"
+            className="flex items-center gap-2 text-ink no-underline hover:text-blood"
             href={DISCORD_URL}
           >
             <DiscordIcon className="size-6" />
             Discord
           </ExternalLink>
           <ExternalLink
-            className="flex items-center gap-2 text-gray-600 hover:text-indigo-800"
+            className="flex items-center gap-2 text-ink no-underline hover:text-blood"
             href="https://github.com/Zamiell/isaac-streaking"
           >
             <GitHubIcon className="size-6" />
@@ -59,10 +60,7 @@ export async function Header() {
           </ExternalLink>
           {getAuth() !== undefined && (
             <form action={user === undefined ? signIn : signOut}>
-              <button
-                className="cursor-pointer font-medium hover:text-indigo-800"
-                type="submit"
-              >
+              <button className="cursor-pointer hover:text-blood" type="submit">
                 {user === undefined ? "Sign in" : "Sign out"}
               </button>
             </form>

@@ -18,9 +18,9 @@ export default async function RegisterPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-4">
+    <main className="paper mx-auto max-w-xl">
       <PageHeading>Pick a username</PageHeading>
-      <p className="mb-6 text-gray-700">
+      <p className="mb-6">
         This is the name shown on the leaderboards. You cannot change it later.
       </p>
       <RegisterForm defaultUsername={user.name} />

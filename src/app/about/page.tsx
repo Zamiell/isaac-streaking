@@ -6,12 +6,10 @@ export const metadata: Metadata = { title: "About" };
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-      <header className="my-12 text-center">
-        <h1 className="text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">
-          Isaac Streaking
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-xl text-gray-500">
+    <main className="paper mx-auto max-w-4xl">
+      <header className="mb-10 text-center">
+        <h1 className="text-4xl font-bold sm:text-5xl">Isaac Streaking</h1>
+        <p className="mx-auto mt-3 max-w-xl text-xl">
           Competitive leaderboards for{" "}
           <ExternalLink href="https://store.steampowered.com/app/1426300/The_Binding_of_Isaac_Repentance/">
             <i>The Binding of Isaac: Repentance</i>
@@ -19,7 +17,7 @@ export default function AboutPage() {
           .
         </p>
       </header>
-      <section className="prose prose-gray mb-12 max-w-none rounded-lg bg-gray-50 px-4 py-5 shadow sm:px-6">
+      <section className="prose rules mb-10 max-w-none">
         <h2>Intro</h2>
         <p>
           The Binding of Isaac is a roguelike, top-down shooter. The goal of the
@@ -28,7 +26,7 @@ export default function AboutPage() {
           row?
         </p>
       </section>
-      <section className="prose prose-gray mb-12 max-w-none rounded-lg bg-gray-50 px-4 py-5 shadow sm:px-6">
+      <section className="prose rules mb-10 max-w-none">
         <h2>Rules</h2>
         <h3>Platform</h3>
         <ul>
@@ -235,7 +233,7 @@ export default function AboutPage() {
           </li>
         </ul>
       </section>
-      <section className="prose prose-gray mb-12 max-w-none rounded-lg bg-gray-50 px-4 py-5 shadow sm:px-6">
+      <section className="prose rules mb-10 max-w-none">
         <h2>Other Links</h2>
         <ul>
           <li>

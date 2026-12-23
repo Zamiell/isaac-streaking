@@ -2,21 +2,63 @@
 @plugin "@tailwindcss/typography";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Grandstander", ui-sans-serif, system-ui, sans-serif;
+
+  /* These are from the menus of the game. */
+  --color-ink: #3a2a2c;
+  --color-faded: #6b4f52;
+  --color-crease: #c9b6b6;
+  --color-sheet: #e6dcdc;
+  --color-desk: #cbbdba;
+  --color-blood: #9b1212;
 }
 
 @layer base {
   a {
-    @apply text-indigo-600 hover:text-indigo-800;
+    @apply text-blood hover:text-ink underline;
+  }
+
+  :focus-visible {
+    @apply outline-ink outline-3 outline-offset-2;
   }
 }
 
 @layer components {
   .button {
-    @apply inline-flex cursor-pointer items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60;
+    @apply border-ink bg-blood inline-flex cursor-pointer items-center justify-center border-3 px-4 py-2 font-medium text-white no-underline hover:bg-ink hover:text-white disabled:cursor-wait disabled:opacity-60;
+  }
+
+  .button-secondary {
+    @apply text-ink bg-transparent;
+  }
+
+  .text-button {
+    @apply text-blood hover:text-ink cursor-pointer font-medium underline disabled:cursor-wait disabled:opacity-60;
   }
 
   .field {
-    @apply mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 shadow-sm;
+    @apply border-ink text-ink mt-1 block w-full border-2 bg-white px-3 py-2 text-base font-normal;
   }
+
+  /* A torn sheet of paper. The image is drawn at 2x its size. */
+  .paper {
+    border: solid transparent;
+    border-width: 40px 44px 44px 40px;
+    border-image: url("/paper.png") 20 22 22 20 fill / auto stretch round;
+    image-rendering: pixelated;
+
+    @media (width < 40rem) {
+      border-width: 20px 22px 22px 20px;
+    }
+  }
+}
+
+/* This is not in a layer so that it overrides the typography plugin. */
+.rules {
+  --tw-prose-body: var(--color-ink);
+  --tw-prose-headings: var(--color-ink);
+  --tw-prose-links: var(--color-blood);
+  --tw-prose-bullets: var(--color-faded);
+  --tw-prose-bold: var(--color-ink);
+  --tw-prose-code: var(--color-ink);
 }

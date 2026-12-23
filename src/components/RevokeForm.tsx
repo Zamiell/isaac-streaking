@@ -14,7 +14,7 @@ export function RevokeForm({ streakId }: Props) {
   return (
     <form action={action} className="mt-3 space-y-3">
       <input name="streakId" type="hidden" value={streakId} />
-      <label className="block text-sm font-medium">
+      <label className="block font-medium">
         Reason (shown to the player)
         <input
           className="field"
@@ -25,11 +25,7 @@ export function RevokeForm({ streakId }: Props) {
         />
       </label>
       <FormError error={state.error} />
-      <button
-        className="button bg-red-700 hover:bg-red-800"
-        disabled={isPending}
-        type="submit"
-      >
+      <button className="button" disabled={isPending} type="submit">
         Revoke the entire streak
       </button>
     </form>

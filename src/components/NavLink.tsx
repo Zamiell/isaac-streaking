@@ -10,10 +10,8 @@ interface Props {
 }
 
 export function getNavItemClass(isCurrent: boolean): string {
-  return `border-b-2 py-1 text-sm font-medium ${
-    isCurrent
-      ? "border-indigo-500 text-gray-900"
-      : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
+  return `border-b-4 py-1 text-ink no-underline hover:text-ink ${
+    isCurrent ? "border-blood" : "border-transparent hover:border-ink"
   }`;
 }
 

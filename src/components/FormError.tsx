@@ -4,7 +4,7 @@ interface Props {
 
 export function FormError({ error }: Props) {
   return (
-    <p className="text-sm font-medium text-red-700" role="alert">
+    <p className="font-medium text-blood" role="alert">
       {error}
     </p>
   );

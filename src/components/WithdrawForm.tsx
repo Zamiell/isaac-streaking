@@ -18,10 +18,7 @@ export function WithdrawForm({ submissionId }: Props) {
       }}
     >
       <input name="submissionId" type="hidden" value={submissionId} />
-      <button
-        className="cursor-pointer text-sm font-medium text-red-700 hover:text-red-900"
-        type="submit"
-      >
+      <button className="text-button" type="submit">
         Withdraw
       </button>
     </form>

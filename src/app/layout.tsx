@@ -1,7 +1,7 @@
 import { Header } from "@/components/Header";
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/500.css";
-import "@fontsource/inter/700.css";
+import "@fontsource/grandstander/400.css";
+import "@fontsource/grandstander/500.css";
+import "@fontsource/grandstander/700.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -21,9 +21,9 @@ interface Props {
 export default function RootLayout({ children }: Props) {
   return (
     <html lang="en">
-      <body className="bg-white text-gray-900">
+      <body className="bg-desk text-ink">
         <Header />
-        <div className="py-10">{children}</div>
+        <div className="px-3 pt-4 pb-16 sm:px-6">{children}</div>
       </body>
     </html>
   );

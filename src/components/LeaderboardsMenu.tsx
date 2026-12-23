@@ -47,12 +47,22 @@ export function LeaderboardsMenu() {
     };
   }, [isOpen]);
 
+  const isOnLeaderboard = pathname.startsWith("/leaderboards/");
+  if (isOnLeaderboard) {
+    // The page already has a link to every leaderboard.
+    return (
+      <Link className={getNavItemClass(true)} href={pathname}>
+        Leaderboards
+      </Link>
+    );
+  }
+
   return (
     <div className="relative flex" ref={containerRef}>
       <button
         aria-controls="leaderboards-menu"
         aria-expanded={isOpen}
-        className={`flex cursor-pointer items-center gap-1 ${getNavItemClass(pathname.startsWith("/leaderboards/"))}`}
+        className={`flex cursor-pointer items-center gap-1 ${getNavItemClass(false)}`}
         onClick={() => {
           setIsOpen(!isOpen);
         }}
@@ -63,31 +73,23 @@ export function LeaderboardsMenu() {
         <ChevronDownIcon className="size-4" />
       </button>
       <ul
-        className="absolute top-full left-0 z-10 mt-2 w-max rounded-md bg-white py-1 shadow-lg ring-1 ring-black/5"
+        className="absolute top-full left-0 z-10 mt-2 w-max border-3 border-ink bg-sheet py-1"
         hidden={!isOpen}
         id="leaderboards-menu"
       >
-        {CATEGORIES.map(({ slug, name }) => {
-          const href = `/leaderboards/${slug}`;
-          const isCurrent = pathname === href;
-
-          return (
-            <li key={slug}>
-              <Link
-                aria-current={isCurrent ? "page" : undefined}
-                className={`block px-4 py-2 text-sm hover:bg-gray-50 hover:text-gray-900 ${
-                  isCurrent ? "font-medium text-gray-900" : "text-gray-600"
-                }`}
-                href={href}
-                onClick={() => {
-                  setIsOpen(false);
-                }}
-              >
-                {name}
-              </Link>
-            </li>
-          );
-        })}
+        {CATEGORIES.map(({ slug, name }) => (
+          <li key={slug}>
+            <Link
+              className="block px-4 py-2 text-ink no-underline hover:bg-desk"
+              href={`/leaderboards/${slug}`}
+              onClick={() => {
+                setIsOpen(false);
+              }}
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
       </ul>
     </div>
   );
