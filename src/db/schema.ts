@@ -179,3 +179,36 @@ export const run = pgTable(
   },
   (table) => [unique().on(table.submissionId, table.position)],
 ).enableRLS();
+
+export const importedStreakStatus = pgEnum("imported_streak_status", [
+  "alive",
+  "dead",
+  "dropped",
+  "on_pause",
+  "unknown",
+]);
+
+/**
+ * The streaks from the spreadsheet that was used before this website. It only listed totals, so
+ * these do not have any runs.
+ */
+export const importedStreak = pgTable(
+  "imported_streak",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+
+    /** Matches a slug in "categories.ts". */
+    category: text().notNull(),
+    playerName: text().notNull(),
+    profileUrl: text().notNull(),
+
+    /** Set this if the player makes an account, so that they are not listed twice. */
+    userId: text().references(() => user.id, { onDelete: "set null" }),
+    length: integer().notNull(),
+    status: importedStreakStatus().notNull(),
+
+    /** Usually a clip of how the streak ended. */
+    videoUrl: text(),
+  },
+  (table) => [index().on(table.category), index().on(table.userId)],
+).enableRLS();

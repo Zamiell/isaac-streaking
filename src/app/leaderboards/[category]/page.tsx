@@ -9,6 +9,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+const STATUS_TEXT = {
+  alive: "Alive",
+  dead: "Dead",
+  dropped: "Dropped",
+  on_pause: "On pause",
+  unknown: "Unknown",
+} as const;
+
 type Props = PageProps<"/leaderboards/[category]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -97,23 +105,45 @@ export default async function LeaderboardPage({ params }: Props) {
             </thead>
             <tbody>
               {entries.map((entry) => (
-                <tr className="even:bg-gray-50" key={entry.streakId}>
+                <tr className="even:bg-gray-50" key={entry.id}>
                   <td className="px-6 py-4">{entry.rank}</td>
-                  <td className="px-6 py-4 font-medium">{entry.username}</td>
-                  <td className="px-6 py-4">{entry.length}</td>
-                  <td className="px-6 py-4">
-                    {entry.isAlive ? "Alive" : "Dead"}
+                  <td className="px-6 py-4 font-medium">
+                    {entry.profileUrl === null ? (
+                      entry.name
+                    ) : (
+                      <a href={entry.profileUrl} rel="nofollow noreferrer">
+                        {entry.name}
+                      </a>
+                    )}
                   </td>
+                  <td className="px-6 py-4">{entry.length}</td>
+                  <td className="px-6 py-4">{STATUS_TEXT[entry.status]}</td>
                   <td className="px-6 py-4">
-                    <a href={entry.vodUrl} rel="nofollow noreferrer">
-                      Latest win
-                    </a>
+                    {entry.videoUrl !== null && (
+                      <a href={entry.videoUrl} rel="nofollow noreferrer">
+                        Watch
+                      </a>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {entries?.some(({ profileUrl }) => profileUrl !== null) === true && (
+        <p className="mt-4 text-sm text-gray-600">
+          Players with a linked name are from{" "}
+          <a
+            href="https://docs.google.com/spreadsheets/d/1So2N0caOnTe7ctLg1OYEYg_8Eqc_ak03Vm4TXsgHG0c/edit#gid=2144039399"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            the old spreadsheet
+          </a>
+          . Their status might be out of date.
+        </p>
       )}
     </main>
   );

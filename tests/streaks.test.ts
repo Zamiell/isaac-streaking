@@ -50,11 +50,11 @@ async function reviewAll(isApproved = true) {
 
 async function getRows() {
   const entries = await getLeaderboard(db, CATEGORY);
-  return entries.map(({ rank, username, length, isAlive }) => [
+  return entries.map(({ length, name, rank, status }) => [
     rank,
-    username,
+    name,
     length,
-    isAlive,
+    status === "alive",
   ]);
 }
 
@@ -64,6 +64,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.delete(schema.user);
+  await db.delete(schema.importedStreak);
   await db.insert(schema.user).values(
     ["alice", "bob", "carol", MODERATOR].map((id) => ({
       email: `${id}@example.com`,
@@ -101,7 +102,7 @@ describe("streaks", () => {
 
     expect(await getRows()).toEqual([[1, "alice", 5, true]]);
     const [entry] = await getLeaderboard(db, CATEGORY);
-    expect(entry?.vodUrl).toBe(runs[1]?.vodUrl);
+    expect(entry?.videoUrl).toBe(runs[1]?.vodUrl);
   });
 
   it("starts a new streak after a loss and keeps the best one", async () => {
@@ -140,6 +141,60 @@ describe("streaks", () => {
       .where(eq(schema.user.id, "alice"));
     expect(await getRows()).toEqual([[1, "bob", 1, true]]);
     expect(await getLeaderboard(db, "lost")).toEqual([]);
+  });
+
+  it("combines imported streaks with submitted ones", async () => {
+    const imported = {
+      category: CATEGORY,
+      playerName: "Alice_TV",
+      profileUrl: "https://www.twitch.tv/alice_tv",
+      status: "on_pause",
+    } as const;
+    await db.insert(schema.importedStreak).values([
+      {
+        ...imported,
+        length: 5,
+      },
+      {
+        ...imported,
+        length: 3,
+      },
+      {
+        ...imported,
+        category: "lost",
+        length: 9,
+      },
+    ]);
+    await submit("alice", 2);
+    await submit("bob", 5);
+    await reviewAll();
+
+    const entries = await getLeaderboard(db, CATEGORY);
+    expect(
+      entries.map(({ length, name, rank, status }) => [
+        rank,
+        name,
+        length,
+        status,
+      ]),
+    ).toEqual([
+      [1, "Alice_TV", 5, "on_pause"],
+      [1, "bob", 5, "alive"],
+      [3, "alice", 2, "alive"],
+    ]);
+
+    // Link the imported streaks to the account.
+    await db.update(schema.importedStreak).set({ userId: "alice" });
+    expect(await getRows()).toEqual([
+      [1, "alice", 5, false],
+      [1, "bob", 5, true],
+    ]);
+
+    await db
+      .update(schema.user)
+      .set({ isBanned: true })
+      .where(eq(schema.user.id, "alice"));
+    expect(await getRows()).toEqual([[1, "bob", 5, true]]);
   });
 
   it("rejects bad submissions", async () => {

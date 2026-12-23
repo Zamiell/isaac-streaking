@@ -84,3 +84,13 @@ migration.
 UPDATE "user" SET "isModerator" = true WHERE "username" = 'Alice';
 UPDATE "user" SET "isBanned" = true WHERE "username" = 'Bob';
 ```
+
+- The streaks from the old spreadsheet are in the `imported_streak` table. If
+  one of those players makes an account, link their streaks to it so that they
+  are not listed twice:
+
+```sql
+UPDATE "imported_streak"
+SET "userId" = (SELECT "id" FROM "user" WHERE "username" = 'Alice')
+WHERE "profileUrl" = 'https://www.twitch.tv/alice';
+```
