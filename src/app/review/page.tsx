@@ -132,7 +132,7 @@ export default async function ReviewPage() {
 
       <section className="mt-16">
         <h2 className="mb-4 text-xl font-medium">
-          Link players from the old spreadsheet
+          Link players from the spreadsheet
         </h2>
         <p className="mb-6">
           Before you link a player, check that they own the channel. For

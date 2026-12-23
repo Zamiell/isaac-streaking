@@ -8,6 +8,6 @@ export const SITE_URL = process.env["SITE_URL"] ?? DEFAULT_SITE_URL;
 
 export const DISCORD_URL = "https://discord.gg/GwhUeQjHTF";
 
-/** The spreadsheet that was used before this website. */
+/** The spreadsheet that the moderators also maintain. */
 export const SPREADSHEET_URL =
   "https://docs.google.com/spreadsheets/d/15SfeOv0HR6Rhp1drxTbS34DhLDR7g-tMIiDftjnucgs";

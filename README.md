@@ -88,6 +88,6 @@ UPDATE "user" SET "isModerator" = true WHERE "username" = 'Alice';
 UPDATE "user" SET "isBanned" = true WHERE "username" = 'Bob';
 ```
 
-- The streaks from the old spreadsheet are in the `imported_streak` table. If
-  one of those players makes an account, a moderator can link it to their old
-  streaks on the "Review" page.
+- The streaks from the spreadsheet are in the `imported_streak` table. If one of
+  those players makes an account, a moderator can link it to their old streaks
+  on the "Review" page.

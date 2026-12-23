@@ -207,8 +207,8 @@ export const importedStreakStatus = pgEnum("imported_streak_status", [
 ]);
 
 /**
- * The streaks from the spreadsheet that was used before this website. It only listed totals, so
- * these do not have any runs.
+ * The streaks that were imported from the spreadsheet. It only listed totals, so these do not have
+ * any runs.
  */
 export const importedStreak = pgTable(
   "imported_streak",

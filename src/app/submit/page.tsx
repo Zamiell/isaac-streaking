@@ -20,7 +20,7 @@ export default async function SubmitPage() {
         <Link href="/about">the rules</Link> before they count.
       </p>
       <p className="mb-6">
-        Were you on the old spreadsheet? Ask a moderator on{" "}
+        Are you on the spreadsheet? Ask a moderator on{" "}
         <ExternalLink href={DISCORD_URL}>Discord</ExternalLink> to link your old
         streaks to this account.
       </p>

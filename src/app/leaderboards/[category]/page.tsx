@@ -168,10 +168,8 @@ export default async function LeaderboardPage({ params }: Props) {
         {entries?.some(({ profileUrl }) => profileUrl !== null) === true && (
           <p className="mt-6 text-faded sm:px-3">
             Players with a linked name are from{" "}
-            <ExternalLink href={SPREADSHEET_URL}>
-              the old spreadsheet
-            </ExternalLink>
-            . Their status might be out of date.
+            <ExternalLink href={SPREADSHEET_URL}>the spreadsheet</ExternalLink>.
+            Their status might be out of date.
           </p>
         )}
       </div>
