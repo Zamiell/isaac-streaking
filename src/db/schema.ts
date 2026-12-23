@@ -1,0 +1,181 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+// Row-level security is enabled on every table (with no policies) because Supabase exposes the
+// "public" schema through its REST API. The app connects as the table owner, which bypasses it.
+
+const createdAt = timestamp({ withTimezone: true }).notNull().defaultNow();
+const updatedAt = timestamp({ withTimezone: true })
+  .notNull()
+  .defaultNow()
+  .$onUpdate(() => new Date());
+
+// -------------------------------------------------------------------------------------------------
+// Better Auth tables: https://www.better-auth.com/docs/concepts/database
+// -------------------------------------------------------------------------------------------------
+
+export const user = pgTable("user", {
+  id: text().primaryKey(),
+
+  /** The Discord display name. */
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: boolean().notNull().default(false),
+  image: text(),
+  createdAt,
+  updatedAt,
+
+  /** Chosen by the user. Null until they finish registering. */
+  username: text(),
+
+  /** Prevents having both an "Alice" and an accented "Alice", for example. */
+  normalizedUsername: text().unique(),
+
+  isModerator: boolean().notNull().default(false),
+
+  /** Banned users cannot submit and are hidden from the leaderboards. */
+  isBanned: boolean().notNull().default(false),
+}).enableRLS();
+
+export const session = pgTable(
+  "session",
+  {
+    id: text().primaryKey(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    token: text().notNull().unique(),
+    createdAt,
+    updatedAt,
+    ipAddress: text(),
+    userAgent: text(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [index().on(table.userId)],
+).enableRLS();
+
+export const account = pgTable(
+  "account",
+  {
+    id: text().primaryKey(),
+
+    /** The Discord ID. */
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: timestamp({ withTimezone: true }),
+    refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+    scope: text(),
+    password: text(),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    index().on(table.userId),
+    unique().on(table.providerId, table.accountId),
+  ],
+).enableRLS();
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [index().on(table.identifier)],
+).enableRLS();
+
+// -------------------------------------------------------------------------------------------------
+// Streak tables
+// -------------------------------------------------------------------------------------------------
+
+export const streak = pgTable(
+  "streak",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+
+    /** Matches a slug in "categories.ts". */
+    category: text().notNull(),
+
+    isAlive: boolean().notNull().default(true),
+    createdAt,
+  },
+  (table) => [
+    index().on(table.category),
+    // A player can only be working on one streak per category at a time.
+    uniqueIndex("streak_one_alive")
+      .on(table.userId, table.category)
+      .where(sql`${table.isAlive}`),
+  ],
+).enableRLS();
+
+export const submissionStatus = pgEnum("submission_status", [
+  "pending",
+  "approved",
+  "rejected",
+]);
+
+/** A batch of consecutive wins that a player adds to a streak. */
+export const submission = pgTable(
+  "submission",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    streakId: integer()
+      .notNull()
+      .references(() => streak.id, { onDelete: "cascade" }),
+    status: submissionStatus().notNull().default("pending"),
+
+    /** Whether the player lost the run that came after this batch. */
+    endsStreak: boolean().notNull(),
+
+    createdAt,
+    reviewerId: text().references(() => user.id, { onDelete: "set null" }),
+    reviewedAt: timestamp({ withTimezone: true }),
+    reviewNote: text(),
+  },
+  (table) => [
+    index().on(table.streakId),
+    uniqueIndex("submission_one_pending")
+      .on(table.streakId)
+      .where(sql`${table.status} = 'pending'`),
+  ],
+).enableRLS();
+
+/** A single win. */
+export const run = pgTable(
+  "run",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    submissionId: integer()
+      .notNull()
+      .references(() => submission.id, { onDelete: "cascade" }),
+
+    /** The order within the submission, starting at 1. */
+    position: integer().notNull(),
+    seed: text().notNull(),
+    vodUrl: text().notNull(),
+  },
+  (table) => [unique().on(table.submissionId, table.position)],
+).enableRLS();

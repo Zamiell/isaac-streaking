@@ -11,5 +11,8 @@ pnpm-lock.yaml
 *.min.css
 
 # @template-customization-start
-.svelte-kit
+.next
+.pglite
+drizzle
+next-env.d.ts
 # @template-customization-end

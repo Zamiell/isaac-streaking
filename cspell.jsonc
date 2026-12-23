@@ -20,12 +20,18 @@
     "pnpm-lock.yaml",
     "yarn.lock",
     // @template-customization-start
-    ".svelte-kit/**",
-    "prisma/migrations/**",
+    ".next/**",
+    ".pglite/**",
+    "drizzle/**",
     // @template-customization-end
   ],
   "words": [
-    "Alicè",
+    "Aalert",
+    "EFGH",
+    "EFGO",
+    "pglite",
+    "pooler",
+    "youtu",
     "Andvil",
     "autocrlf",
     "autoincrement",

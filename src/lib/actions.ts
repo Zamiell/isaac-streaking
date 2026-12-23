@@ -1,0 +1,143 @@
+"use server";
+
+import { getDB } from "@/db";
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getAuth, getUser, requireModerator, requireUser } from "./auth";
+import { CATEGORIES } from "./categories";
+import { parseRuns } from "./runs";
+import { reviewSubmission, submitRuns } from "./streaks";
+import { setUsername } from "./users";
+
+export interface FormState {
+  readonly error?: string;
+
+  /** What the user typed, since React clears the form after an action. */
+  readonly values?: Readonly<Record<string, string>>;
+}
+
+const usernameSchema = z.object({ username: z.string() });
+
+const submitSchema = z.object({
+  category: z.enum(CATEGORIES.map(({ slug }) => slug)),
+  endsStreak: z.literal("on").optional(),
+  runs: z.string(),
+});
+
+const reviewSchema = z.object({
+  decision: z.enum(["approve", "reject"]),
+  note: z.string().trim().max(500),
+  submissionId: z.coerce.number().int().positive(),
+});
+
+export async function signIn(): Promise<void> {
+  const result = await getAuth()?.api.signInSocial({
+    body: {
+      callbackURL: "/register",
+      provider: "discord",
+    },
+  });
+
+  redirect(result?.url ?? "/");
+}
+
+export async function signOut(): Promise<void> {
+  await getAuth()?.api.signOut({ headers: await headers() });
+  redirect("/");
+}
+
+export async function register(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const user = await getUser();
+  const db = getDB();
+  if (user === undefined || db === undefined) {
+    redirect("/");
+  }
+
+  const { username } = usernameSchema.parse(Object.fromEntries(formData));
+  const error = await setUsername(db, user.id, username);
+  if (error !== undefined) {
+    return {
+      error,
+      values: {
+        username,
+      },
+    };
+  }
+
+  redirect("/submit");
+}
+
+export async function submit(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { db, user } = await requireUser();
+  if (user.isBanned === true) {
+    return { error: "You are banned from submitting streaks." };
+  }
+
+  const input = submitSchema.parse(Object.fromEntries(formData));
+  const values = {
+    category: input.category,
+    endsStreak: input.endsStreak ?? "",
+    runs: input.runs,
+  };
+
+  const parsed = parseRuns(input.runs);
+  if (parsed.error !== undefined) {
+    return {
+      error: parsed.error,
+      values,
+    };
+  }
+
+  const error = await submitRuns(
+    db,
+    user.id,
+    input.category,
+    parsed.runs,
+    input.endsStreak === "on",
+  );
+  if (error !== undefined) {
+    return {
+      error,
+      values,
+    };
+  }
+
+  redirect("/profile");
+}
+
+export async function review(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { db, user } = await requireModerator();
+  const { decision, note, submissionId } = reviewSchema.parse(
+    Object.fromEntries(formData),
+  );
+
+  const error = await reviewSubmission(
+    db,
+    user.id,
+    submissionId,
+    decision === "approve",
+    note,
+  );
+  if (error !== undefined) {
+    return {
+      error,
+      values: {
+        note,
+      },
+    };
+  }
+
+  revalidatePath("/review");
+  return {};
+}

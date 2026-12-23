@@ -1,5 +1,8 @@
 {
-  "$schema": "https://unpkg.com/knip@3/schema-jsonc.json",
-  "ignore": [".eslintrc.cjs", "prettier.config.mjs"],
-  "ignoreDependencies": ["isaacscript-lint"],
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "ignore": ["eslint.config.mjs", "prettier.config.mjs"],
+
+  // "complete-lint" is a meta-package that provides all of the linting tools.
+  "ignoreBinaries": ["cspell", "eslint", "knip", "prettier"],
+  "ignoreDependencies": ["complete-lint", "complete-tsconfig"],
 }

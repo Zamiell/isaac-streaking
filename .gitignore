@@ -1,7 +1,6 @@
-# Svelte artifacts
-/build
-/.svelte-kit
-/package
+# Project-specific artifacts
+/.pglite
+next-env.d.ts
 .env.*
 !.env.example
 .vercel

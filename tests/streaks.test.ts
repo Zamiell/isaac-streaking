@@ -1,0 +1,211 @@
+import type { Database } from "@/db";
+import * as schema from "@/db/schema";
+import {
+  getLeaderboard,
+  getPendingSubmissions,
+  getUserSubmissions,
+  reviewSubmission,
+  submitRuns,
+} from "@/lib/streaks";
+import { setUsername } from "@/lib/users";
+import { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+const client = new PGlite();
+const pgliteDB = drizzle(client, { schema });
+const db: Database = pgliteDB;
+
+const MODERATOR = "moderator";
+const CATEGORY = "eden";
+const ACCENTED_ALICE = `${String.fromCodePoint(0xc0)}lice`;
+
+const seedCounter = { value: 10_000_000 };
+
+function makeRuns(num: number) {
+  return Array.from({ length: num }, () => {
+    seedCounter.value++;
+    const seed = String(seedCounter.value);
+    return {
+      seed,
+      vodUrl: `https://www.twitch.tv/videos/${seed}`,
+    };
+  });
+}
+
+async function submit(userId: string, numRuns: number, endsStreak = false) {
+  return await submitRuns(db, userId, CATEGORY, makeRuns(numRuns), endsStreak);
+}
+
+async function reviewAll(isApproved = true) {
+  const submissions = await getPendingSubmissions(db);
+  for (const { id } of submissions) {
+    // eslint-disable-next-line no-await-in-loop
+    const error = await reviewSubmission(db, MODERATOR, id, isApproved, "note");
+    expect(error).toBeUndefined();
+  }
+}
+
+async function getRows() {
+  const entries = await getLeaderboard(db, CATEGORY);
+  return entries.map(({ rank, username, length, isAlive }) => [
+    rank,
+    username,
+    length,
+    isAlive,
+  ]);
+}
+
+beforeAll(async () => {
+  await migrate(pgliteDB, { migrationsFolder: "drizzle" });
+});
+
+beforeEach(async () => {
+  await db.delete(schema.user);
+  await db.insert(schema.user).values(
+    ["alice", "bob", "carol", MODERATOR].map((id) => ({
+      email: `${id}@example.com`,
+      id,
+      name: id,
+      normalizedUsername: id,
+      username: id,
+    })),
+  );
+});
+
+afterAll(async () => {
+  await client.close();
+});
+
+describe("streaks", () => {
+  it("only counts approved runs", async () => {
+    expect(await submit("alice", 3)).toBeUndefined();
+    expect(await getRows()).toEqual([]);
+
+    await reviewAll();
+    expect(await getRows()).toEqual([[1, "alice", 3, true]]);
+
+    await submit("alice", 2);
+    await reviewAll(false);
+    expect(await getRows()).toEqual([[1, "alice", 3, true]]);
+  });
+
+  it("extends the current streak and shows the latest VOD", async () => {
+    await submit("alice", 3);
+    await reviewAll();
+    const runs = makeRuns(2);
+    await submitRuns(db, "alice", CATEGORY, runs, false);
+    await reviewAll();
+
+    expect(await getRows()).toEqual([[1, "alice", 5, true]]);
+    const [entry] = await getLeaderboard(db, CATEGORY);
+    expect(entry?.vodUrl).toBe(runs[1]?.vodUrl);
+  });
+
+  it("starts a new streak after a loss and keeps the best one", async () => {
+    await submit("alice", 4);
+    await reviewAll();
+    expect(await submit("alice", 0, true)).toBeUndefined();
+    await reviewAll();
+    await submit("alice", 2);
+    await reviewAll();
+    expect(await getRows()).toEqual([[1, "alice", 4, false]]);
+
+    await submit("alice", 3);
+    await reviewAll();
+    expect(await getRows()).toEqual([[1, "alice", 5, true]]);
+  });
+
+  it("gives tied players the same rank", async () => {
+    await submit("alice", 2);
+    await submit("bob", 3);
+    await submit("carol", 3);
+    await reviewAll();
+    expect(await getRows()).toEqual([
+      [1, "bob", 3, true],
+      [1, "carol", 3, true],
+      [3, "alice", 2, true],
+    ]);
+  });
+
+  it("hides banned players and separates categories", async () => {
+    await submit("alice", 2);
+    await submit("bob", 1);
+    await reviewAll();
+    await db
+      .update(schema.user)
+      .set({ isBanned: true })
+      .where(eq(schema.user.id, "alice"));
+    expect(await getRows()).toEqual([[1, "bob", 1, true]]);
+    expect(await getLeaderboard(db, "lost")).toEqual([]);
+  });
+
+  it("rejects bad submissions", async () => {
+    expect(await submit("alice", 0)).toContain("at least one run");
+    expect(await submit("alice", 0, true)).toContain("at least one run");
+
+    const runs = makeRuns(1);
+    await submitRuns(db, "alice", CATEGORY, runs, false);
+    expect(await submit("alice", 1)).toContain("waiting for review");
+    await reviewAll();
+    expect(await submitRuns(db, "alice", CATEGORY, runs, false)).toContain(
+      "already part of this streak",
+    );
+  });
+
+  it("allows runs to be resubmitted after a rejection", async () => {
+    const runs = makeRuns(1);
+    await submitRuns(db, "alice", CATEGORY, runs, false);
+    await reviewAll(false);
+    expect(
+      await submitRuns(db, "alice", CATEGORY, runs, false),
+    ).toBeUndefined();
+
+    const submissions = await getUserSubmissions(db, "alice");
+    expect(
+      submissions.map(({ reviewNote, status }) => [status, reviewNote]),
+    ).toEqual([
+      ["pending", null],
+      ["rejected", "note"],
+    ]);
+  });
+
+  it("restricts reviews", async () => {
+    await submit("alice", 1);
+    const [pending] = await getPendingSubmissions(db);
+    const id = pending?.id ?? 0;
+
+    expect(await reviewSubmission(db, "alice", id, true, "")).toContain("own");
+    expect(await reviewSubmission(db, MODERATOR, id, false, "")).toContain(
+      "reason",
+    );
+    expect(await reviewSubmission(db, MODERATOR, id, true, "")).toBeUndefined();
+    expect(await reviewSubmission(db, MODERATOR, id, true, "")).toContain(
+      "already reviewed",
+    );
+  });
+});
+
+describe("setUsername", () => {
+  beforeEach(async () => {
+    await db.insert(schema.user).values({
+      email: "new@example.com",
+      id: "new",
+      name: "new",
+    });
+  });
+
+  it("rejects look-alike and invalid usernames", async () => {
+    expect(await setUsername(db, "new", ACCENTED_ALICE)).toContain("taken");
+    expect(await setUsername(db, "new", "a.lice")).toContain("taken");
+    expect(await setUsername(db, "new", "<b>")).toContain("must be");
+    expect(await setUsername(db, "new", "--")).toContain("must be");
+  });
+
+  it("can only be set once", async () => {
+    expect(await setUsername(db, "new", " Dave  D ")).toBeUndefined();
+    expect(await setUsername(db, "new", "Other")).toContain("already");
+  });
+});

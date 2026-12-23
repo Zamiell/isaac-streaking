@@ -1,0 +1,63 @@
+import { PageHeading } from "@/components/PageHeading";
+import { ReviewForm } from "@/components/ReviewForm";
+import { requireModerator } from "@/lib/auth";
+import { getCategory } from "@/lib/categories";
+import { formatSeed } from "@/lib/runs";
+import { getPendingSubmissions } from "@/lib/streaks";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Review" };
+
+export default async function ReviewPage() {
+  const { db, user } = await requireModerator();
+  const submissions = await getPendingSubmissions(db);
+
+  return (
+    <main className="mx-auto max-w-3xl px-4">
+      <PageHeading>Review submissions</PageHeading>
+      {submissions.length === 0 && (
+        <p className="text-gray-700">Nothing is waiting for review.</p>
+      )}
+      <ul className="space-y-8">
+        {submissions.map((submission) => (
+          <li
+            className="rounded-lg border border-gray-200 p-6"
+            key={submission.id}
+          >
+            <h2 className="text-lg font-medium">
+              {submission.username},{" "}
+              {getCategory(submission.category)?.character}
+            </h2>
+            <p className="text-sm text-gray-600">
+              {submission.runs.length}{" "}
+              {submission.runs.length === 1 ? "win" : "wins"}
+              {submission.endsStreak && ", streak over"}, submitted on{" "}
+              {submission.createdAt.toISOString().slice(0, 10)}
+            </p>
+            <ol className="mt-4 max-h-96 list-decimal space-y-1 overflow-y-auto pl-10 text-sm">
+              {submission.runs.map((run) => (
+                <li key={run.id}>
+                  <span className="mr-3 font-mono">{formatSeed(run.seed)}</span>
+                  <a
+                    className="break-all"
+                    href={run.vodUrl}
+                    rel="nofollow noreferrer"
+                  >
+                    {run.vodUrl}
+                  </a>
+                </li>
+              ))}
+            </ol>
+            {submission.userId === user.id ? (
+              <p className="mt-4 text-sm text-gray-700">
+                Another moderator has to review your submission.
+              </p>
+            ) : (
+              <ReviewForm submissionId={submission.id} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
