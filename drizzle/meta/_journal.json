@@ -57,6 +57,13 @@
       "when": 1798029674350,
       "tag": "0007_rename_tainted_lost",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798029827351,
+      "tag": "0008_import_new_categories",
+      "breakpoints": true
     }
   ]
 }
