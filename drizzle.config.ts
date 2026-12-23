@@ -9,9 +9,12 @@ if (process.env["DATABASE_URL"] === undefined) {
   }
 }
 
+// Migrations need a direct connection. Neon uses the same hostname for it, without "-pooler".
+const url = (process.env["DATABASE_URL"] ?? "").replace("-pooler.", ".");
+
 export default defineConfig({
   dbCredentials: {
-    url: process.env["DATABASE_URL"] ?? "",
+    url,
   },
   dialect: "postgresql",
   out: "./drizzle",

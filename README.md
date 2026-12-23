@@ -76,8 +76,11 @@ migration.
 
 - Pushing to the `main` branch deploys the site to Vercel. Set the variables
   from ".env.example" in the Vercel project.
-- Migrations are not run automatically. Run `bun run db:migrate` with
-  `DATABASE_URL` set to the direct (not pooled) connection string from Neon.
+- Production deployments run the migrations before building the site. If a
+  migration fails, the deployment fails and the old version stays up.
+- The old version keeps running for a short time after a migration, so
+  migrations must be compatible with it. For example, to remove a column, first
+  deploy code that does not use it, and then remove it in a second deployment.
 - To make someone a moderator (or ban them), edit their row in the `user` table:
 
 ```sql
