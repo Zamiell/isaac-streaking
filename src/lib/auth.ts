@@ -7,11 +7,7 @@ import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-
-const DEFAULT_URL =
-  process.env["VERCEL_ENV"] === "production"
-    ? "https://www.isaacstreaking.com"
-    : "http://localhost:3000";
+import { SITE_URL } from "./links";
 
 function createAuth(
   db: Database,
@@ -20,7 +16,7 @@ function createAuth(
   clientSecret: string,
 ) {
   return betterAuth({
-    baseURL: process.env["SITE_URL"] ?? DEFAULT_URL,
+    baseURL: SITE_URL,
     database: drizzleAdapter(db, {
       schema,
       provider: "pg",
@@ -124,6 +120,7 @@ export async function requireUser() {
   return {
     db,
     user,
+    username: user.username,
   };
 }
 

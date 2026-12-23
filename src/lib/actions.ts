@@ -4,9 +4,11 @@ import { getDB } from "@/db";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { getAuth, getUser, requireModerator, requireUser } from "./auth";
 import { CATEGORIES } from "./categories";
+import { notifySubmission } from "./discord";
 import { linkPlayer, unlinkPlayer } from "./importedStreaks";
 import { parseRuns } from "./runs";
 import { reviewSubmission, submitRuns } from "./submissions";
@@ -84,7 +86,7 @@ export async function submit(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { db, user } = await requireUser();
+  const { db, user, username } = await requireUser();
   if (user.isBanned === true) {
     return { error: "You are banned from submitting streaks." };
   }
@@ -104,12 +106,13 @@ export async function submit(
     };
   }
 
+  const endsStreak = input.endsStreak === "on";
   const error = await submitRuns(
     db,
     user.id,
     input.category,
     parsed.runs,
-    input.endsStreak === "on",
+    endsStreak,
   );
   if (error !== undefined) {
     return {
@@ -117,6 +120,16 @@ export async function submit(
       values,
     };
   }
+
+  // This runs after the response, so that the player does not have to wait for Discord.
+  after(async () => {
+    await notifySubmission({
+      category: input.category,
+      endsStreak,
+      numRuns: parsed.runs.length,
+      username,
+    });
+  });
 
   redirect("/profile");
 }
