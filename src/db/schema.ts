@@ -11,8 +11,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-// Row-level security is enabled on every table (with no policies) because Supabase exposes the
-// "public" schema through its REST API. The app connects as the table owner, which bypasses it.
+// Row-level security is enabled on every table (with no policies) so that nothing is exposed if the
+// Neon Data API is ever turned on. The app connects as the table owner, which bypasses it.
 
 const createdAt = timestamp({ withTimezone: true }).notNull().defaultNow();
 const updatedAt = timestamp({ withTimezone: true })

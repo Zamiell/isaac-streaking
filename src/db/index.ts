@@ -8,10 +8,7 @@ export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 function createDatabase(url: string): Database {
   const client = postgres(url, {
-    // Old versions of the Supabase transaction pooler hang on pipelined queries.
-    max_pipeline: 1,
-
-    // The Supabase transaction pooler does not support prepared statements.
+    // Neon pools connections per transaction, so prepared statements might not exist later on.
     prepare: false,
 
     // We do not use custom types, and looking them up breaks the first query on the local database.
