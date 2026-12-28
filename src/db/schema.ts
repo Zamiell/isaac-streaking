@@ -37,7 +37,7 @@ export const user = pgTable("user", {
   createdAt,
   updatedAt,
 
-  /** Chosen by the user. Null until they finish registering. */
+  /** The name on the leaderboards. Null until the user finishes registering. */
   username: text(),
 
   /** Prevents having both an "Alice" and an accented "Alice", for example. */
@@ -110,6 +110,15 @@ export const verification = pgTable(
 // Streak tables
 // -------------------------------------------------------------------------------------------------
 
+/** Also used for the streaks from this website. */
+export const importedStreakStatus = pgEnum("imported_streak_status", [
+  "alive",
+  "dead",
+  "dropped",
+  "on_pause",
+  "unknown",
+]);
+
 export const streak = pgTable(
   "streak",
   {
@@ -121,7 +130,14 @@ export const streak = pgTable(
     /** Matches a slug in "categories.ts". */
     category: text().$type<CategorySlug>().notNull(),
 
+    /** Whether the player can continue it, which includes streaks that are on pause. */
     isAlive: boolean().notNull().default(true),
+
+    /**
+     * What the leaderboards show. If null, it depends on `isAlive` (or on the imported streak that
+     * this continues).
+     */
+    status: importedStreakStatus(),
 
     /** If set, this streak started in the spreadsheet. */
     importedStreakId: integer()
@@ -173,6 +189,9 @@ export const submission = pgTable(
     /** Shows how the streak ended. */
     clipUrl: text(),
     comment: text(),
+
+    /** Replaces the username of the player on approval. Null if they did not change it. */
+    newUsername: text(),
     createdAt,
 
     /** The moderator who said that they are reviewing this. It does not stop other moderators. */
@@ -209,14 +228,6 @@ export const run = pgTable(
   },
   (table) => [unique().on(table.submissionId, table.position)],
 ).enableRLS();
-
-export const importedStreakStatus = pgEnum("imported_streak_status", [
-  "alive",
-  "dead",
-  "dropped",
-  "on_pause",
-  "unknown",
-]);
 
 /**
  * The streaks that were imported from the spreadsheet or added by a moderator. These do not have

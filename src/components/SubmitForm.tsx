@@ -8,9 +8,10 @@ import { FormError } from "./FormError";
 interface Props {
   /** The channel that the player used last time. */
   readonly channelUrl: string | undefined;
+  readonly username: string;
 }
 
-export function SubmitForm({ channelUrl }: Props) {
+export function SubmitForm({ channelUrl, username }: Props) {
   const [state, action, isPending] = useActionState(submit, {});
   const { values } = state;
 
@@ -32,6 +33,26 @@ export function SubmitForm({ channelUrl }: Props) {
           ))}
         </select>
       </label>
+
+      <div>
+        <label className="block font-medium" htmlFor="leaderboardName">
+          Name on the leaderboard
+        </label>
+        <p className="text-faded" id="name-help">
+          For example, your Twitch or YouTube name. If you change it, the new
+          name is used for all of your streaks after a moderator approves this.
+        </p>
+        <input
+          aria-describedby="name-help"
+          className="field"
+          defaultValue={values?.["leaderboardName"] ?? username}
+          id="leaderboardName"
+          maxLength={25}
+          minLength={2}
+          name="leaderboardName"
+          required
+        />
+      </div>
 
       <label className="block font-medium">
         Link to your Twitch or YouTube channel

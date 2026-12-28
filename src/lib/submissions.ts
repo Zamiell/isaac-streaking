@@ -15,7 +15,9 @@ import { alias } from "drizzle-orm/pg-core";
 import type { CategorySlug } from "./categories";
 import { isUniqueViolation } from "./errors";
 import { formatWins } from "./format";
+import { linkPlayerToUser } from "./importedStreaks";
 import type { SubmissionInput } from "./submissionInput";
+import { parseUsername, USERNAME_TAKEN_ERROR } from "./users";
 
 const PENDING_ERROR =
   "You already have a submission waiting for review in this category.";
@@ -48,6 +50,7 @@ export async function submitStreak(
   userId: string,
   category: CategorySlug,
   input: SubmissionInput,
+  newUsername: string | null = null,
 ): Promise<string | undefined> {
   try {
     return await db.transaction(async (tx) => {
@@ -98,6 +101,7 @@ export async function submitStreak(
 
       await tx.insert(submission).values({
         ...input,
+        newUsername,
         streakId,
       });
 
@@ -256,68 +260,105 @@ export async function releaseSubmission(
     );
 }
 
-/** Approves or rejects a submission. A note is required when rejecting. */
+/**
+ * Approves or rejects a submission. A note is required when rejecting. If the player was already on
+ * the leaderboards without an account, then `profileUrl` is the link of that player. Approving the
+ * submission links them, so that they are not listed twice.
+ */
 export async function reviewSubmission(
   db: Database,
   reviewerId: string,
   submissionId: number,
   isApproved: boolean,
   note: string,
+  profileUrl = "",
 ): Promise<SubmissionResult> {
-  return await db.transaction(async (tx) => {
-    const [found] = await tx
-      .select({
-        category: streak.category,
-        endsStreak: submission.endsStreak,
-        length: submission.length,
-        streakId: submission.streakId,
-        userId: streak.userId,
-        username: user.username,
-      })
-      .from(submission)
-      .innerJoin(streak, eq(streak.id, submission.streakId))
-      .innerJoin(user, eq(user.id, streak.userId))
-      .where(
-        and(eq(submission.id, submissionId), eq(submission.status, "pending")),
-      )
-      .for("update", { of: [submission, streak] });
+  try {
+    return await db.transaction(async (tx) => {
+      const [found] = await tx
+        .select({
+          category: streak.category,
+          endsStreak: submission.endsStreak,
+          length: submission.length,
+          newUsername: submission.newUsername,
+          streakId: submission.streakId,
+          userId: streak.userId,
+          username: user.username,
+        })
+        .from(submission)
+        .innerJoin(streak, eq(streak.id, submission.streakId))
+        .innerJoin(user, eq(user.id, streak.userId))
+        .where(
+          and(
+            eq(submission.id, submissionId),
+            eq(submission.status, "pending"),
+          ),
+        )
+        .for("update", { of: [submission, streak] });
 
-    if (found === undefined) {
-      return { error: ALREADY_REVIEWED_ERROR };
-    }
+      if (found === undefined) {
+        return { error: ALREADY_REVIEWED_ERROR };
+      }
 
-    if (found.userId === reviewerId) {
-      return { error: "You cannot review your own submission." };
-    }
+      if (found.userId === reviewerId) {
+        return { error: "You cannot review your own submission." };
+      }
 
-    if (!isApproved && note === "") {
-      return { error: "You must give a reason when rejecting a submission." };
-    }
+      if (!isApproved && note === "") {
+        return { error: "You must give a reason when rejecting a submission." };
+      }
 
-    await tx
-      .update(submission)
-      .set({
-        reviewedAt: new Date(),
-        reviewerId,
-        reviewNote: note === "" ? null : note,
-        status: isApproved ? "approved" : "rejected",
-      })
-      .where(eq(submission.id, submissionId));
+      if (isApproved && profileUrl !== "") {
+        const error = await linkPlayerToUser(tx, found.userId, profileUrl);
+        if (error !== undefined) {
+          return { error };
+        }
+      }
 
-    if (isApproved && found.endsStreak) {
+      if (isApproved && found.newUsername !== null) {
+        const { error, ...names } = parseUsername(found.newUsername);
+        if (error !== undefined) {
+          throw new Error(`The new username is not valid: ${error}`);
+        }
+
+        await tx.update(user).set(names).where(eq(user.id, found.userId));
+      }
+
       await tx
-        .update(streak)
-        .set({ isAlive: false })
-        .where(eq(streak.id, found.streakId));
+        .update(submission)
+        .set({
+          reviewedAt: new Date(),
+          reviewerId,
+          reviewNote: note === "" ? null : note,
+          status: isApproved ? "approved" : "rejected",
+        })
+        .where(eq(submission.id, submissionId));
+
+      if (isApproved) {
+        // This also resumes a streak that was on pause.
+        await tx
+          .update(streak)
+          .set({
+            isAlive: !found.endsStreak,
+            status: found.endsStreak ? "dead" : "alive",
+          })
+          .where(eq(streak.id, found.streakId));
+      }
+
+      return {
+        category: found.category,
+        endsStreak: found.endsStreak,
+        length: found.length,
+        username: found.username,
+      };
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return { error: USERNAME_TAKEN_ERROR };
     }
 
-    return {
-      category: found.category,
-      endsStreak: found.endsStreak,
-      length: found.length,
-      username: found.username,
-    };
-  });
+    throw error;
+  }
 }
 
 /**
@@ -417,6 +458,7 @@ export async function getPendingSubmissions(db: Database) {
       endsStreak: submission.endsStreak,
       id: submission.id,
       length: submission.length,
+      newUsername: submission.newUsername,
       previousLength: approvedLength,
       userId: streak.userId,
       username: user.username,

@@ -7,7 +7,11 @@ import { release, unlink } from "@/lib/actions";
 import { requireModerator } from "@/lib/auth";
 import { getCategory } from "@/lib/categories";
 import { formatDate, formatSubmission, formatTimeAgo } from "@/lib/format";
-import { getLinkedPlayers, getUnlinkedPlayers } from "@/lib/importedStreaks";
+import {
+  findMatchingPlayer,
+  getLinkedPlayers,
+  getUnlinkedPlayers,
+} from "@/lib/importedStreaks";
 import { getApprovedStreaks, getPendingSubmissions } from "@/lib/submissions";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,103 +24,130 @@ export default async function ReviewPage() {
   const approvedStreaks = await getApprovedStreaks(db);
   const unlinkedPlayers = await getUnlinkedPlayers(db);
   const linkedPlayers = await getLinkedPlayers(db);
+  const linkedUserIds = new Set(linkedPlayers.map(({ userId }) => userId));
 
   return (
     <main className="paper mx-auto max-w-4xl">
       <PageHeading>Review submissions</PageHeading>
       {submissions.length === 0 && <p>Nothing is waiting for review.</p>}
       <ul className="space-y-8">
-        {submissions.map((submission) => (
-          <li className="border-2 border-crease p-4 sm:p-6" key={submission.id}>
-            <h2 className="text-lg font-medium">
-              {submission.username}, {getCategory(submission.category).name}
-            </h2>
-            <p className="text-faded">
-              {formatSubmission(
-                submission.length,
-                submission.endsStreak,
-                submission.previousLength,
-              )}
-              , submitted on {formatDate(submission.createdAt)}
-            </p>
-            <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
-              {submission.claimerId !== null
-                && submission.claimedAt !== null && (
-                  <p className="font-medium">
-                    {submission.claimerId === user.id
-                      ? "You"
-                      : submission.claimerUsername}{" "}
-                    started reviewing this {formatTimeAgo(submission.claimedAt)}
-                    .
-                  </p>
+        {submissions.map((submission) => {
+          const players = linkedUserIds.has(submission.userId)
+            ? []
+            : unlinkedPlayers;
+          return (
+            <li
+              className="border-2 border-crease p-4 sm:p-6"
+              key={submission.id}
+            >
+              <h2 className="text-lg font-medium">
+                {submission.username}, {getCategory(submission.category).name}
+              </h2>
+              <p className="text-faded">
+                {formatSubmission(
+                  submission.length,
+                  submission.endsStreak,
+                  submission.previousLength,
                 )}
-              {submission.claimerId === user.id && (
-                <form action={release}>
-                  <input
-                    name="submissionId"
-                    type="hidden"
-                    value={submission.id}
-                  />
-                  <button className="text-button" type="submit">
-                    Release
-                  </button>
-                </form>
-              )}
-              {submission.claimerId !== user.id
-                && submission.userId !== user.id && (
-                  <ClaimForm
-                    isTakeover={submission.claimerId !== null}
-                    submissionId={submission.id}
-                  />
-                )}
-            </div>
-            <dl className="mt-4 space-y-1">
-              {submission.channelUrl !== null && (
-                <div>
-                  <dt className="inline font-medium">Channel: </dt>
-                  <dd className="inline">
-                    <a
-                      className="wrap-anywhere"
-                      href={submission.channelUrl}
-                      rel="nofollow noreferrer"
-                    >
-                      {submission.channelUrl}
-                    </a>
-                  </dd>
-                </div>
-              )}
-              {submission.clipUrl !== null && (
-                <div>
-                  <dt className="inline font-medium">Clip: </dt>
-                  <dd className="inline">
-                    <a
-                      className="wrap-anywhere"
-                      href={submission.clipUrl}
-                      rel="nofollow noreferrer"
-                    >
-                      {submission.clipUrl}
-                    </a>
-                  </dd>
-                </div>
-              )}
-              {submission.comment !== null && (
-                <div>
-                  <dt className="inline font-medium">Comment: </dt>
-                  <dd className="inline wrap-anywhere whitespace-pre-line">
-                    {submission.comment}
-                  </dd>
-                </div>
-              )}
-            </dl>
-            {submission.userId === user.id ? (
-              <p className="mt-4">
-                Another moderator has to review your submission.
+                , submitted on {formatDate(submission.createdAt)}
               </p>
-            ) : (
-              <ReviewForm submissionId={submission.id} />
-            )}
-          </li>
-        ))}
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
+                {submission.claimerId !== null
+                  && submission.claimedAt !== null && (
+                    <p className="font-medium">
+                      {submission.claimerId === user.id
+                        ? "You"
+                        : submission.claimerUsername}{" "}
+                      started reviewing this{" "}
+                      {formatTimeAgo(submission.claimedAt)}.
+                    </p>
+                  )}
+                {submission.claimerId === user.id && (
+                  <form action={release}>
+                    <input
+                      name="submissionId"
+                      type="hidden"
+                      value={submission.id}
+                    />
+                    <button className="text-button" type="submit">
+                      Release
+                    </button>
+                  </form>
+                )}
+                {submission.claimerId !== user.id
+                  && submission.userId !== user.id && (
+                    <ClaimForm
+                      isTakeover={submission.claimerId !== null}
+                      submissionId={submission.id}
+                    />
+                  )}
+              </div>
+              <dl className="mt-4 space-y-1">
+                {submission.newUsername !== null && (
+                  <div>
+                    <dt className="inline font-medium">
+                      New name on the leaderboards:{" "}
+                    </dt>
+                    <dd className="inline wrap-anywhere">
+                      {submission.newUsername}
+                    </dd>
+                  </div>
+                )}
+                {submission.channelUrl !== null && (
+                  <div>
+                    <dt className="inline font-medium">Channel: </dt>
+                    <dd className="inline">
+                      <a
+                        className="wrap-anywhere"
+                        href={submission.channelUrl}
+                        rel="nofollow noreferrer"
+                      >
+                        {submission.channelUrl}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+                {submission.clipUrl !== null && (
+                  <div>
+                    <dt className="inline font-medium">Clip: </dt>
+                    <dd className="inline">
+                      <a
+                        className="wrap-anywhere"
+                        href={submission.clipUrl}
+                        rel="nofollow noreferrer"
+                      >
+                        {submission.clipUrl}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+                {submission.comment !== null && (
+                  <div>
+                    <dt className="inline font-medium">Comment: </dt>
+                    <dd className="inline wrap-anywhere whitespace-pre-line">
+                      {submission.comment}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {submission.userId === user.id ? (
+                <p className="mt-4">
+                  Another moderator has to review your submission.
+                </p>
+              ) : (
+                <ReviewForm
+                  matchingPlayer={findMatchingPlayer(
+                    players,
+                    submission.channelUrl,
+                    [submission.username, submission.newUsername],
+                  )}
+                  players={players}
+                  submissionId={submission.id}
+                />
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       <section className="mt-16">

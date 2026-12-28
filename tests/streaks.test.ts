@@ -2,8 +2,9 @@ import type { Database } from "@/db";
 import * as schema from "@/db/schema";
 import { addStreak } from "@/lib/addStreak";
 import type { CategorySlug } from "@/lib/categories";
-import { editStreak } from "@/lib/editStreak";
+import { editStreak, renamePlayer } from "@/lib/editStreak";
 import {
+  findMatchingPlayer,
   getUnlinkedPlayers,
   linkPlayer,
   unlinkPlayer,
@@ -21,7 +22,7 @@ import {
   submitStreak,
   withdrawSubmission,
 } from "@/lib/submissions";
-import { setUsername } from "@/lib/users";
+import { parseNewUsername, setUsername } from "@/lib/users";
 import { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -604,6 +605,51 @@ describe("editStreak", () => {
     expect(await getRows()).toEqual([[1, "alice", 41, false]]);
   });
 
+  it.each(["on_pause", "dropped", "unknown"] as const)(
+    "can set a submitted streak to %s",
+    async (status) => {
+      await submit("alice", 5);
+      await reviewAll();
+      const entry = await getTopEntry();
+      const changes = {
+        clipUrl: "",
+        length: "5",
+        status,
+      };
+      expect(
+        await editStreak(db, MODERATOR, entry?.id ?? "", changes),
+      ).toBeUndefined();
+      expect(await getTopEntry()).toMatchObject({ status });
+
+      // Only a streak that is on pause can be continued.
+      const error = await submit("alice", 4);
+      if (status === "on_pause") {
+        expect(error).toContain("already has 5 wins");
+        await submit("alice", 6);
+        await reviewAll();
+        expect(await getRows()).toEqual([[1, "alice", 6, true]]);
+      } else {
+        expect(error).toBeUndefined();
+      }
+    },
+  );
+
+  it("shows the exact status of a linked streak", async () => {
+    const id = await addOldPlayer();
+    await linkPlayer(
+      db,
+      MODERATOR,
+      "https://www.twitch.tv/old_player",
+      "alice",
+    );
+    await editStreak(db, MODERATOR, id, {
+      clipUrl: "",
+      length: "40",
+      status: "dropped",
+    });
+    expect(await getTopEntry()).toMatchObject({ status: "dropped" });
+  });
+
   it("rejects bad edits", async () => {
     await submit("alice", 5);
     await reviewAll();
@@ -616,12 +662,6 @@ describe("editStreak", () => {
         length: "x",
       }),
     ).toContain("number");
-    expect(
-      await editStreak(db, MODERATOR, id, {
-        ...edit,
-        status: "dropped",
-      }),
-    ).toContain("status");
     expect(await editStreak(db, MODERATOR, "streak-0", edit)).toContain(
       "not exist",
     );
@@ -632,6 +672,125 @@ describe("editStreak", () => {
 
     const imported = await addOldPlayer("alice");
     expect(await editStreak(db, "alice", imported, edit)).toContain("Another");
+  });
+});
+
+describe("approving a player who is already listed", () => {
+  const profileUrl = "https://www.twitch.tv/old_player";
+
+  it("replaces the old entry", async () => {
+    await addOldPlayer();
+    await submit("alice", 68);
+    const [pending] = await getPendingSubmissions(db);
+    const id = pending?.id ?? 0;
+    const missing = await reviewSubmission(db, MODERATOR, id, true, "", "x");
+    expect(missing.error).toContain("already linked");
+    expect(await getPendingSubmissions(db)).toHaveLength(1);
+
+    const result = await reviewSubmission(
+      db,
+      MODERATOR,
+      id,
+      true,
+      "",
+      profileUrl,
+    );
+    expect(result.error).toBeUndefined();
+    expect(await getRows()).toEqual([[1, "alice", 68, true]]);
+  });
+
+  it("does not link the player when rejecting", async () => {
+    await addOldPlayer();
+    await submit("alice", 68);
+    const [pending] = await getPendingSubmissions(db);
+    await reviewSubmission(
+      db,
+      MODERATOR,
+      pending?.id ?? 0,
+      false,
+      "fake",
+      profileUrl,
+    );
+    expect(await getUnlinkedPlayers(db)).toHaveLength(1);
+  });
+
+  it("finds the player by channel and then by name", () => {
+    const byName = {
+      playerName: "Alice",
+      profileUrl: "https://www.youtube.com/@other",
+    };
+    const byChannel = {
+      playerName: "Other",
+      profileUrl: "https://twitch.tv/Alice/",
+    };
+    const players = [byName, byChannel];
+    expect(findMatchingPlayer(players, CHANNEL_URL, ["alice"])).toBe(byChannel);
+    expect(findMatchingPlayer(players, null, [null, "alice"])).toBe(byName);
+    expect(findMatchingPlayer(players, null, ["bob", null])).toBeUndefined();
+  });
+});
+
+async function submitWithName(newUsername: string) {
+  const input = {
+    channelUrl: CHANNEL_URL,
+    clipUrl: null,
+    comment: null,
+    endsStreak: false,
+    length: 5,
+  };
+  await submitStreak(db, "alice", CATEGORY, input, newUsername);
+  const [pending] = await getPendingSubmissions(db);
+  return pending?.id ?? 0;
+}
+
+async function parseAliceName(name: string) {
+  return await parseNewUsername(db, "alice", "alice", name);
+}
+
+describe("names", () => {
+  it("checks the name in a submission", async () => {
+    expect(await parseAliceName("alice")).toEqual({ newUsername: null });
+    expect(await parseAliceName("Alice")).toEqual({ newUsername: "Alice" });
+    expect(await parseAliceName(" Alice_TV ")).toEqual({
+      newUsername: "Alice_TV",
+    });
+    const taken = await parseAliceName("B.ob");
+    expect(taken.error).toContain("taken");
+    const invalid = await parseAliceName("<b>");
+    expect(invalid.error).toContain("must be");
+  });
+
+  it("changes the name when a submission is approved", async () => {
+    const id = await submitWithName("Alice_TV");
+    await reviewSubmission(db, MODERATOR, id, true, "");
+    expect(await getRows()).toEqual([[1, "Alice_TV", 5, true]]);
+  });
+
+  it("does not approve a name that was taken in the meantime", async () => {
+    const id = await submitWithName("Bob");
+    const result = await reviewSubmission(db, MODERATOR, id, true, "");
+    expect(result.error).toContain("taken");
+    expect(await getPendingSubmissions(db)).toHaveLength(1);
+  });
+
+  it("lets moderators rename players with an account", async () => {
+    await submit("alice", 5);
+    await reviewAll();
+    const entry = await getTopEntry();
+    const id = entry?.id ?? "";
+    expect(await renamePlayer(db, "alice", id, "New")).toContain("Another");
+    expect(await renamePlayer(db, MODERATOR, id, "Bob")).toContain("taken");
+    expect(await renamePlayer(db, MODERATOR, id, "New")).toBeUndefined();
+    expect(await getRows()).toEqual([[1, "New", 5, true]]);
+  });
+
+  it("lets moderators rename players without an account", async () => {
+    const id = await addOldPlayer();
+    await addOldPlayer();
+    expect(await renamePlayer(db, MODERATOR, id, " ")).toContain("name");
+    expect(await renamePlayer(db, MODERATOR, id, "New")).toBeUndefined();
+    const rows = await db.select().from(schema.importedStreak);
+    expect(rows.map(({ playerName }) => playerName)).toEqual(["New", "New"]);
   });
 });
 

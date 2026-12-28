@@ -1,5 +1,6 @@
 "use server";
 
+import type { Database } from "@/db";
 import { getDB } from "@/db";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -10,7 +11,7 @@ import { addStreak } from "./addStreak";
 import { getAuth, getUser, requireModerator, requireUser } from "./auth";
 import { CATEGORIES } from "./categories";
 import { notifyClaim, notifyReview, notifySubmission } from "./discord";
-import { editStreak, getEditableStreak } from "./editStreak";
+import { editStreak, getEditableStreak, renamePlayer } from "./editStreak";
 import { linkPlayer, unlinkPlayer } from "./importedStreaks";
 import { parseSubmission } from "./submissionInput";
 import {
@@ -21,7 +22,7 @@ import {
   submitStreak,
   withdrawSubmission,
 } from "./submissions";
-import { setUsername } from "./users";
+import { parseNewUsername, setUsername } from "./users";
 
 export interface FormState {
   readonly error?: string;
@@ -37,6 +38,7 @@ const submitSchema = z.object({
   channelUrl: z.string().max(200),
   clipUrl: z.string().max(200),
   comment: z.string().max(500),
+  leaderboardName: z.string().max(50),
   length: z.string(),
   status: z.enum(["alive", "over"]),
 });
@@ -88,9 +90,17 @@ const editSchema = z.object({
   status: statusSchema,
 });
 
+const renameSchema = z.object({
+  id: z.string(),
+  name: z.string().max(50),
+});
+
 const reviewSchema = z.object({
   decision: z.enum(["approve", "reject"]),
   note: noteSchema,
+
+  /** Empty if the player is new to the leaderboards. */
+  profileUrl: z.string(),
   submissionId: submissionIdSchema,
 });
 
@@ -152,7 +162,26 @@ export async function submit(
     };
   }
 
-  const error = await submitStreak(db, user.id, values.category, input);
+  const { error: nameError, newUsername } = await parseNewUsername(
+    db,
+    user.id,
+    username,
+    values.leaderboardName,
+  );
+  if (nameError !== undefined) {
+    return {
+      error: nameError,
+      values,
+    };
+  }
+
+  const error = await submitStreak(
+    db,
+    user.id,
+    values.category,
+    input,
+    newUsername,
+  );
   if (error !== undefined) {
     return {
       error,
@@ -227,7 +256,7 @@ export async function review(
   formData: FormData,
 ): Promise<FormState> {
   const { db, user, username } = await requireModerator();
-  const { decision, note, submissionId } = reviewSchema.parse(
+  const { decision, note, profileUrl, submissionId } = reviewSchema.parse(
     Object.fromEntries(formData),
   );
 
@@ -238,12 +267,14 @@ export async function review(
     submissionId,
     isApproved,
     note,
+    profileUrl,
   );
   if (result.error !== undefined) {
     return {
       error: result.error,
       values: {
         note,
+        profileUrl,
       },
     };
   }
@@ -315,8 +346,33 @@ export async function edit(
     };
   }
 
-  const edited = await getEditableStreak(db, values.id);
-  redirect(edited === undefined ? "/" : `/leaderboards/${edited.category}`);
+  return await redirectToLeaderboard(db, values.id);
+}
+
+export async function rename(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { db, user } = await requireModerator();
+  const values = renameSchema.parse(Object.fromEntries(formData));
+
+  const error = await renamePlayer(db, user.id, values.id, values.name);
+  if (error !== undefined) {
+    return {
+      error,
+      values,
+    };
+  }
+
+  return await redirectToLeaderboard(db, values.id);
+}
+
+async function redirectToLeaderboard(
+  db: Database,
+  streakId: string,
+): Promise<never> {
+  const found = await getEditableStreak(db, streakId);
+  redirect(found === undefined ? "/" : `/leaderboards/${found.category}`);
 }
 
 export async function link(

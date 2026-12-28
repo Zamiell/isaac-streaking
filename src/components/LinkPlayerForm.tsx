@@ -1,14 +1,13 @@
 "use client";
 
 import { link } from "@/lib/actions";
+import type { UnlinkedPlayer } from "@/lib/importedStreaks";
 import { useActionState } from "react";
 import { FormError } from "./FormError";
+import { PlayerOptions } from "./PlayerOptions";
 
 interface Props {
-  readonly players: ReadonlyArray<{
-    readonly playerName: string;
-    readonly profileUrl: string;
-  }>;
+  readonly players: readonly UnlinkedPlayer[];
 }
 
 export function LinkPlayerForm({ players }: Props) {
@@ -30,11 +29,7 @@ export function LinkPlayerForm({ players }: Props) {
           <option disabled value="">
             Pick a player
           </option>
-          {players.map(({ playerName, profileUrl }) => (
-            <option key={profileUrl} value={profileUrl}>
-              {playerName} ({profileUrl.replace(/^https:\/\/(?:w{3}\.)?/v, "")})
-            </option>
-          ))}
+          <PlayerOptions players={players} />
         </select>
       </label>
       <label className="block font-medium">

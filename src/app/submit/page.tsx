@@ -10,7 +10,7 @@ import Link from "next/link";
 export const metadata: Metadata = { title: "Submit" };
 
 export default async function SubmitPage() {
-  const { db, user } = await requireUser();
+  const { db, user, username } = await requireUser();
   const channelUrl = await getChannelUrl(db, user.id);
 
   return (
@@ -27,7 +27,7 @@ export default async function SubmitPage() {
         <ExternalLink href={DISCORD_URL}>Discord</ExternalLink> to link your old
         streaks to this account.
       </p>
-      <SubmitForm channelUrl={channelUrl} />
+      <SubmitForm channelUrl={channelUrl} username={username} />
     </main>
   );
 }

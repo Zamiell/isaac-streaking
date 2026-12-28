@@ -1,5 +1,6 @@
 import { EditStreakForm } from "@/components/EditStreakForm";
 import { PageHeading } from "@/components/PageHeading";
+import { RenameForm } from "@/components/RenameForm";
 import { requireModerator } from "@/lib/auth";
 import { getCategory } from "@/lib/categories";
 import { getEditableStreak } from "@/lib/editStreak";
@@ -25,6 +26,14 @@ export default async function EditStreakPage({
         {streak.name}, {getCategory(streak.category).name}
       </p>
       <EditStreakForm streak={streak} />
+
+      <section className="mt-16">
+        <h2 className="mb-4 text-xl font-medium">Change the name</h2>
+        <p className="mb-6">
+          This changes the name of the player on all of the leaderboards.
+        </p>
+        <RenameForm name={streak.name} streakId={streak.id} />
+      </section>
     </main>
   );
 }

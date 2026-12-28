@@ -47,7 +47,7 @@ export async function getLeaderboard(
         "profile_url",
       ),
       status:
-        sql<StreakStatus>`case when ${streak.isAlive} then 'alive' else 'dead' end`.as(
+        sql<StreakStatus>`coalesce(${streak.status}::text, case when ${streak.isAlive} then 'alive' else 'dead' end)`.as(
           "status",
         ),
       videoUrl: sql<
@@ -88,7 +88,7 @@ export async function getLeaderboard(
       ),
       // If the streak was continued on this website, then it can also end there.
       status:
-        sql<StreakStatus>`case when ${streak.isAlive} = false then 'dead' else ${importedStreak.status}::text end`.as(
+        sql<StreakStatus>`coalesce(${streak.status}::text, case when ${streak.isAlive} = false then 'dead' else ${importedStreak.status}::text end)`.as(
           "status",
         ),
       videoUrl: sql<string | null>`${importedStreak.videoUrl}`.as("video_url"),

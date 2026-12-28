@@ -85,6 +85,13 @@
       "when": 1798034625995,
       "tag": "0011_edit_streaks",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798487396974,
+      "tag": "0012_statuses_and_names",
+      "breakpoints": true
     }
   ]
 }

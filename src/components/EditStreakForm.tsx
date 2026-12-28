@@ -38,9 +38,9 @@ export function EditStreakForm({ streak }: Props) {
           key={status}
           name="status"
         >
-          {streak.statuses.map((option) => (
+          {Object.entries(STATUS_TEXT).map(([option, text]) => (
             <option key={option} value={option}>
-              {STATUS_TEXT[option]}
+              {text}
             </option>
           ))}
         </select>

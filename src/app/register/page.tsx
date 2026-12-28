@@ -21,7 +21,8 @@ export default async function RegisterPage() {
     <main className="paper mx-auto max-w-xl">
       <PageHeading>Pick a username</PageHeading>
       <p className="mb-6">
-        This is the name shown on the leaderboards. You cannot change it later.
+        This is the name shown on the leaderboards. To change it later, enter a
+        new name when you submit a streak, or ask a moderator.
       </p>
       <RegisterForm defaultUsername={user.name} />
     </main>

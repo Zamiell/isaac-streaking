@@ -1,25 +1,15 @@
 import type { Database } from "@/db";
 import { importedStreak, streak, submission, user } from "@/db/schema";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { CategorySlug } from "./categories";
 import { isUniqueViolation } from "./errors";
 import { formatWins } from "./format";
 import { CONTINUABLE_STATUSES } from "./importedStreaks";
 import type { StreakStatus } from "./leaderboard";
 import { parseClipUrl, parseLength } from "./submissionInput";
+import { parseUsername, USERNAME_TAKEN_ERROR } from "./users";
 
 const EDIT_NOTE = "A moderator edited this streak.";
-
-/** Streaks from this website are either going or over. */
-const SUBMITTED_STATUSES = ["alive", "dead"] as const;
-
-const IMPORTED_STATUSES = [
-  "alive",
-  "dead",
-  "dropped",
-  "on_pause",
-  "unknown",
-] as const satisfies readonly StreakStatus[];
 
 export interface EditableStreak {
   readonly category: CategorySlug;
@@ -30,9 +20,6 @@ export interface EditableStreak {
   readonly length: number;
   readonly name: string;
   readonly status: StreakStatus;
-
-  /** What the status can be changed to. */
-  readonly statuses: readonly StreakStatus[];
   readonly userId: string | null;
 }
 
@@ -72,6 +59,7 @@ export async function getEditableStreak(
         playerName: importedStreak.playerName,
         revokedAt: streak.revokedAt,
         status: importedStreak.status,
+        submittedStatus: streak.status,
         userId: importedStreak.userId,
         username: user.username,
       })
@@ -90,8 +78,9 @@ export async function getEditableStreak(
       id,
       length: found.length,
       name: found.username ?? found.playerName,
-      status: found.isAlive === false ? "dead" : found.status,
-      statuses: IMPORTED_STATUSES,
+      status:
+        found.submittedStatus
+        ?? (found.isAlive === false ? "dead" : found.status),
       userId: found.userId,
     };
   }
@@ -102,6 +91,7 @@ export async function getEditableStreak(
       clipUrl: submission.clipUrl,
       isAlive: streak.isAlive,
       length: submission.length,
+      status: streak.status,
       userId: streak.userId,
       username: user.username,
     })
@@ -126,8 +116,7 @@ export async function getEditableStreak(
         id,
         length: found.length,
         name: found.username ?? "Unknown",
-        status: found.isAlive ? "alive" : "dead",
-        statuses: SUBMITTED_STATUSES,
+        status: found.status ?? (found.isAlive ? "alive" : "dead"),
         userId: found.userId,
       };
 }
@@ -154,10 +143,6 @@ export async function editStreak(
 
       if (current.userId === moderatorId) {
         return "Another moderator has to edit your streak.";
-      }
-
-      if (!current.statuses.includes(edit.status)) {
-        return "This streak cannot have that status.";
       }
 
       // Some clips from the spreadsheet are on other websites.
@@ -209,7 +194,10 @@ export async function editStreak(
 
         await tx
           .update(streak)
-          .set({ isAlive: CONTINUABLE_STATUSES.has(edit.status) })
+          .set({
+            isAlive: CONTINUABLE_STATUSES.has(edit.status),
+            status: edit.status,
+          })
           .where(eq(streak.id, submitted.id));
       }
 
@@ -257,6 +245,74 @@ export async function editStreak(
   } catch (error) {
     if (isUniqueViolation(error)) {
       return "This player already has a newer streak that is alive in this category.";
+    }
+
+    throw error;
+  }
+}
+
+/**
+ * Changes the name of the player who has the streak, which applies to all of their streaks. Returns
+ * an error message if it did not work.
+ */
+export async function renamePlayer(
+  db: Database,
+  moderatorId: string,
+  id: string,
+  rawName: string,
+): Promise<string | undefined> {
+  try {
+    return await db.transaction(async (tx) => {
+      const current = await getEditableStreak(tx, id);
+      const parsedId = parseId(id);
+      if (current === undefined || parsedId === undefined) {
+        return "This streak does not exist anymore.";
+      }
+
+      if (current.userId === moderatorId) {
+        return "Another moderator has to change your name.";
+      }
+
+      if (current.userId !== null) {
+        const parsed = parseUsername(rawName);
+        if (parsed.error !== undefined) {
+          return parsed.error;
+        }
+
+        const { normalizedUsername, username } = parsed;
+        await tx
+          .update(user)
+          .set({
+            normalizedUsername,
+            username,
+          })
+          .where(eq(user.id, current.userId));
+        return undefined;
+      }
+
+      const playerName = rawName.trim();
+      if (playerName === "") {
+        return "You must enter the name of the player.";
+      }
+
+      // Players without an account are grouped by their link.
+      const profileUrls = tx
+        .select({ profileUrl: importedStreak.profileUrl })
+        .from(importedStreak)
+        .where(eq(importedStreak.id, parsedId.number));
+      await tx
+        .update(importedStreak)
+        .set({
+          editedAt: new Date(),
+          editorId: moderatorId,
+          playerName,
+        })
+        .where(inArray(importedStreak.profileUrl, profileUrls));
+      return undefined;
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return USERNAME_TAKEN_ERROR;
     }
 
     throw error;
